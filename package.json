@@ -1,0 +1,21 @@
+{
+  "name": "no-escape-just-beats",
+  "version": "1.0.0",
+  "description": "No Escape, Just Beats - Phase 01",
+  "scripts": {
+    "test": "node --test",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "private": true,
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "@fontsource/barlow-condensed": "5.3.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.4"
+  },
+  "type": "module"
+}

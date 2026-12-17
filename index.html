@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>No Escape, Just Beats</title>
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body>
+  <div id="viewport"></div>
+  <main>
+    <div class="brand">
+      <h1>No Escape,<br><span>Just Beats</span></h1>
+    </div>
+    <section>
+      <header>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-16v20m4-15v10m4-13v16m4-11v6"/></svg>
+        <h2>Project Foundation</h2>
+        <small>01</small>
+      </header>
+      <dl>
+        <div>
+          <dt><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8m-4-3v3"/></svg>Renderer</dt>
+          <dd id="renderer">Starting</dd>
+        </div>
+        <div>
+          <dt><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg>Physics</dt>
+          <dd id="physics">Starting</dd>
+        </div>
+        <div>
+          <dt><svg viewBox="0 0 24 24"><path d="M8 6h8q4 0 5 5l1 7q-1 4-5-1l-1-1H8l-1 1q-4 5-5 1l1-7q1-5 5-5zm-3 5h5m-2.5-2.5v5M15 12h.2M18 10h.2"/></svg>Game state</dt>
+          <dd id="state">Boot</dd>
+        </div>
+        <div>
+          <dt><svg viewBox="0 0 24 24"><path d="M2 13h5l3-10 4 18 3-10 2 2h3"/></svg>Frame rate</dt>
+          <dd id="fps">— FPS</dd>
+        </div>
+        <div>
+          <dt><svg viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h6l3 3h7q2 0 2 2v9q0 2-2 2H4q-2 0-2-2zM2 10h20"/></svg>Asset manager</dt>
+          <dd id="assets">Starting</dd>
+        </div>
+      </dl>
+      <p role="alert" hidden></p>
+    </section>
+  </main>
+  <footer>Development scene</footer>
+</body>
+</html>
