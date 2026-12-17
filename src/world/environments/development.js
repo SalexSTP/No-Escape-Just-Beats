@@ -56,6 +56,7 @@ function addSpeaker(scene, black, yellow, steel) {
   for (const x of [-0.55, 0.55]) {
     for (const y of [-0.93, 0.93]) disc(cabinet, 0.023, 0.02, steel, y, 0.54).position.x = x
   }
+  return cone
 }
 
 function addRecord(scene, black, yellow) {
@@ -76,6 +77,7 @@ function addRecord(scene, black, yellow) {
     box(record, [0.018, 0.045 + 0.07 * Math.cos(i * 2) ** 2, 0.003],
       black, i * 0.033, 0.155, 0.03)
   }
+  return record
 }
 
 function lightStudio(scene) {
@@ -90,15 +92,18 @@ function lightStudio(scene) {
   key.shadow.normalBias = 0.008
   key.shadow.radius = 4
   scene.add(key)
+  const accents = []
   for (const [x, color] of [[-2, 0x5442ff], [2, 0xb63aff]]) {
     const light = new T.PointLight(color, 24, 6)
     light.position.set(x, 1.6, -1.6)
     scene.add(light)
+    accents.push(light)
   }
+  return { key, accents }
 }
 
-export function createDevelopmentScene(scene, physics, renderer) {
-  lightStudio(scene)
+export function createMenuEnvironment(scene, physics, renderer) {
+  const { key, accents } = lightStudio(scene)
   // Bake studio reflections once for the PBR test materials.
   const generator = new T.PMREMGenerator(renderer)
   const studio = new RoomEnvironment()
@@ -124,30 +129,59 @@ export function createDevelopmentScene(scene, physics, renderer) {
     box(scene, [0.17, 8, 0.13], wall, x, 4, -3.06).castShadow = false
   }
   box(scene, [26, 0.035, 0.04], new T.MeshBasicMaterial({ color: 0xb493ff }), 0, 0.14, -2.95)
-  addSpeaker(scene, black, yellow, steel)
-  addRecord(scene, black, yellow)
+  const cone = addSpeaker(scene, black, yellow, steel)
+  const record = addRecord(scene, black, yellow)
 
   const radius = 0.32
   const ball = mesh(scene, new T.SphereGeometry(radius, 64, 32), finish(0xffbd00, 0.21), -0.22, 3, 1.26)
+  ball.visible = false
   const body = physics.createBody(ball.position, true)
   physics.addCollider(body, RAPIER.ColliderDesc.ball(radius).setRestitution(0.86))
 
+  const pointer = new T.Vector2()
+  const offset = new T.Vector2()
+  let elapsed = 0
+  let camera
+  let distance
+
   return {
-    resize(camera) {
-      // Keep the test objects clear of the HTML panel.
-      const narrow = window.innerWidth < 760
-      const distance = narrow
-        ? Math.max(4.65, 0.6 + 2.6 / camera.aspect)
-        : Math.max(3.12, 0.6 + 3.6 / camera.aspect)
-      camera.position.set(0, graphicsConfig.camera.eyeHeight, distance)
-      camera.lookAt(0, 1, 0)
-      camera.setViewOffset(window.innerWidth, window.innerHeight,
-        narrow ? 0 : -window.innerWidth * 0.145, narrow ? window.innerHeight * 0.075 : 0,
-        window.innerWidth, window.innerHeight)
+    pointer,
+    setDebug(enabled) {
+      ball.visible = enabled
+      if (enabled) {
+        body.setTranslation({ x: -0.22, y: 3, z: 1.26 }, true)
+        body.setLinvel({ x: 0, y: 0, z: 0 }, true)
+      }
     },
-    update() {
-      ball.position.copy(body.translation())
-      ball.quaternion.copy(body.rotation())
+    setShadowSize(size) {
+      key.shadow.mapSize.set(size, size)
+    },
+    resize(view) {
+      camera = view
+      const { innerWidth: width, innerHeight: height } = window
+      const narrow = width < 760
+      distance = narrow ? Math.max(3, 0.6 + 2.45 / camera.aspect)
+        : Math.max(2.94, 0.6 + 3.95 / camera.aspect)
+      camera.setViewOffset(width, height, -width * (narrow ? 0.23 : 0.175), 0, width, height)
+    },
+    update(delta, reduced) {
+      if (!reduced) elapsed += delta
+      const time = reduced ? 0 : elapsed
+      if (reduced) offset.set(0, 0)
+      else offset.lerp(pointer, 1 - Math.exp(-3 * delta))
+      camera.position.set(
+        0.11 * Math.sin(time * 0.26) + offset.x * 0.13,
+        graphicsConfig.camera.eyeHeight + 0.035 * Math.sin(time * 0.43) - offset.y * 0.065,
+        distance + 0.045 * Math.sin(time * 0.32))
+      camera.lookAt(0, 1, 0)
+      record.rotation.z = 0.17 - time * 0.13
+      cone.position.z = 0.59 + 0.012 * Math.sin(time * 12)
+      accents[0].intensity = 36 + 7 * Math.sin(time * 0.7)
+      accents[1].intensity = 42 + 8 * Math.cos(time * 0.59)
+      if (ball.visible) {
+        ball.position.copy(body.translation())
+        ball.quaternion.copy(body.rotation())
+      }
     },
     dispose() {
       reflections.dispose()

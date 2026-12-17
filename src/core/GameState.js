@@ -1,7 +1,8 @@
 export const State = Object.freeze({
   BOOT: 'BOOT',
   LOADING: 'LOADING',
-  DEVELOPMENT: 'DEVELOPMENT',
+  PREVIEW: 'PREVIEW',
+  SESSION_ENDED: 'SESSION_ENDED',
   PAUSED: 'PAUSED',
   MAIN_MENU: 'MAIN_MENU',
   BASEMENT: 'BASEMENT',
@@ -18,6 +19,7 @@ export class GameState {
   current = State.BOOT
 
   reset() {
+    this.previous = null
     this.current = State.BOOT
   }
 
@@ -26,15 +28,22 @@ export class GameState {
     this.current = State.LOADING
   }
 
+  enter(state) {
+    this.current = state
+    this.previous = null
+  }
+
   ready() {
-    if (this.current === State.LOADING) this.current = State.DEVELOPMENT
+    this.enter(State.MAIN_MENU)
   }
 
   pause() {
-    if (this.current === State.DEVELOPMENT) this.current = State.PAUSED
+    if (![State.MAIN_MENU, State.PREVIEW].includes(this.current)) return
+    this.previous = this.current
+    this.current = State.PAUSED
   }
 
   resume() {
-    if (this.current === State.PAUSED) this.current = State.DEVELOPMENT
+    if (this.current === State.PAUSED) this.enter(this.previous)
   }
 }

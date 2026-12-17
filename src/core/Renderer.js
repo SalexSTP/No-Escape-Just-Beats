@@ -5,7 +5,7 @@ import { gameConfig } from '../config/gameConfig.js'
 export class Renderer {
   constructor(viewport) {
     const renderer = new THREE.WebGLRenderer({ antialias: true })
-    renderer.domElement.setAttribute('aria-label', 'Development scene with a speaker, record and bouncing ball')
+    renderer.domElement.setAttribute('aria-hidden', 'true')
     viewport.append(renderer.domElement)
     this.webgl = renderer
     renderer.debug.checkShaderErrors = gameConfig.debug
@@ -16,10 +16,11 @@ export class Renderer {
     renderer.outputColorSpace = THREE.SRGBColorSpace
   }
 
-  resize(camera) {
+  resize(camera, scale = 100) {
     const { clientWidth: width, clientHeight: height } = this.webgl.domElement
     if (!width || !height) return
-    this.webgl.setPixelRatio(Math.min(window.devicePixelRatio, config.pixelRatioCap))
+    const ratio = Math.min(window.devicePixelRatio, config.pixelRatioCap) * scale / 100
+    if (this.webgl.getPixelRatio() !== ratio) this.webgl.setPixelRatio(ratio)
     this.webgl.setSize(width, height, false)
     camera.aspect = width / height
     camera.updateProjectionMatrix()

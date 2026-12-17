@@ -3,15 +3,19 @@ import { gameConfig } from '../config/gameConfig.js'
 export class Overlay {
   constructor() {
     document.title = gameConfig.title
+    this.panel = document.querySelector('#diagnostics')
+    this.counter = document.querySelector('#counter')
     this.alert = document.querySelector('[role=alert]')
-    this.fields = new Map(Array.from(document.querySelectorAll('dd'), field => [field.id, field]))
+    this.fields = new Map(Array.from(document.querySelectorAll('#diagnostics dd'), field => [field.id, field]))
   }
 
   set(name, value) {
     this.fields.get(name).textContent = value
+    if (name === 'fps') this.counter.textContent = value
   }
 
   reset() {
+    this.panel.hidden = true
     this.alert.hidden = true
     this.set('state', 'Loading')
     for (const name of ['renderer', 'physics', 'assets']) this.set(name, 'Starting')
@@ -38,6 +42,7 @@ export class Overlay {
   }
 
   error(error) {
+    this.panel.hidden = false
     this.set('state', 'Error')
     for (const name of ['renderer', 'physics', 'assets', 'fps']) this.set(name, 'Offline')
     this.alert.textContent = error.message || String(error)

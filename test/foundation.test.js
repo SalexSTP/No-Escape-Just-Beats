@@ -58,7 +58,7 @@ test('reset and pause transitions', () => {
   state.pause()
   assert.equal(state.current, State.PAUSED)
   state.resume()
-  assert.equal(state.current, State.DEVELOPMENT)
+  assert.equal(state.current, State.MAIN_MENU)
   state.reset()
   assert.equal(state.current, State.BOOT)
 })

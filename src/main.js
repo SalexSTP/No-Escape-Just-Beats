@@ -1,5 +1,4 @@
 import '@fontsource/barlow-condensed/latin-800-italic.css'
-import './styles/main.css'
 import { Game } from './core/Game.js'
 import { Overlay } from './ui/Overlay.js'
 

@@ -1,15 +1,17 @@
-# Phase 01 · Project foundation
+# Development progress · 0.2.0
 
-## Implemented
+## Phase 01 · Foundation
 
-- Vite entry point, local dependencies, shared settings and reserved asset and source directories.
-- Game startup, error display, cleanup and session restart. BOOT → LOADING → DEVELOPMENT with reversible PAUSED on visibility changes. Future states are names only.
-- Responsive WebGL 2 rendering with sRGB output, ACES, PCF shadows, environment reflections and standard materials. Camera eye height is 1.45 m and one unit represents one meter.
-- One animation loop with clamped delta, fixed Rapier steps, a static floor and dynamic sphere. The decorative speaker and record have no colliders.
-- HTML diagnostics, event cleanup, GLTF and texture loading helpers with promise caching and progress. Failed loads return null, log the failure and allow a retry.
-- Audio volume and mute controls in code, with a gesture-gated listener and positional effect factory. No interaction is bound to audio.
-- Automated checks via npm test. See the README for browser checks.
+Vite, native modules, Three.js rendering, studio geometry, Rapier physics, Web Audio preparation, asset loaders, state, event cleanup and a single animation loop. The original sphere and diagnostics are available through F3 on the development server.
 
-## Deferred
+## Phase 02 · Main menu and UI
 
-Final menu, movement, player collisions, rooms, gameplay interaction, puzzles, randomization, flooding, timers, enemy AI, house phases, inventory, audio playback, final assets, achievements, cutscenes, endings, optional post-processing and the remaining DOM event requirements are future work.
+- Reused the studio with gentle camera movement, parallax, vinyl rotation, moving speaker cone and animated lights. The normal menu leaves physics idle. Hidden tabs and ended sessions suspend the loop.
+- Added six menu actions, keyboard navigation, native focus-managed exit confirmation, reduced motion and a guarded fade into a preview. Return paths reuse the existing renderer and loop.
+- Added validated local settings, volume routing, mute, FPS counter, resolution scale, shadow sizes, fullscreen handling and future mouse preferences. Low, medium and high select 60%, 80% and 100% render scale with 512, 1024 and 2048 shadow maps respectively.
+- Added the bindings list, eight persistent achievement flags and credits. The sound hooks accept future decoded buffers. No music or sound effects are shipped.
+- Node tests cover the original foundation, settings validation, storage failure, state restoration and session suspension. The DOM event register describes twelve event types.
+
+## Remaining work
+
+Playable basement and house, movement, player collisions, timed puzzles, flooding, enemy AI, inventory, distractions, actual achievement conditions, licensed game assets, sound playback content, cutscenes and endings remain future work. The initial bundle still includes the full Rapier compatibility build.

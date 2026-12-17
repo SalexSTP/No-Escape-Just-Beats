@@ -4,46 +4,92 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/styles/main.css">
   <title>No Escape, Just Beats</title>
   <script type="module" src="/src/main.js"></script>
 </head>
 <body>
   <div id="viewport"></div>
-  <main>
-    <div class="brand">
+  <main id="menu" inert>
+    <div id="home">
       <h1>No Escape,<br><span>Just Beats</span></h1>
+      <p class="tagline">Escape the house. Survive the music.</p>
+      <nav aria-label="Main menu">
+        <button data-action="play" style="--i:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3 21 12 5 21Z"/></svg>play</button>
+        <button data-action="settings" style="--i:1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6m4 0h6M4 12h10m4 0h2M4 18h3m4 0h9M10 4h4v4h-4zM14 10h4v4h-4zM7 16h4v4H7z"/></svg>settings</button>
+        <button data-action="controls" style="--i:2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h8q4 0 5 5l1 7q-1 4-5-1l-1-1H8l-1 1q-4 5-5 1l1-7q1-5 5-5zm-3 5h5m-2.5-2.5v5M15 12h.2M18 10h.2"/></svg>controls</button>
+        <button data-action="achievements" style="--i:3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3H18V9a6 6 0 0 1-12 0ZM6 5H2q0 7 5 7m11-7h4q0 7-5 7M12 15v5m-5 1h10"/></svg>achievements</button>
+        <button data-action="credits" style="--i:4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6m0-10v.4"/></svg>credits</button>
+        <button data-action="exit" style="--i:5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H4v18h6M9 12h13m-5-5 5 5-5 5"/></svg>exit</button>
+      </nav>
+      <footer>
+        <span>v0.2.0 <b>/</b> Development build</span>
+        <strong><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><path d="M5 12a7 7 0 0 1 7-7m7 7a7 7 0 0 1-7 7"/></svg>Mr. X Records</strong>
+      </footer>
     </div>
-    <section>
-      <header>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-16v20m4-15v10m4-13v16m4-11v6"/></svg>
-        <h2>Project Foundation</h2>
-        <small>01</small>
-      </header>
-      <dl>
-        <div>
-          <dt><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8m-4-3v3"/></svg>Renderer</dt>
-          <dd id="renderer">Starting</dd>
-        </div>
-        <div>
-          <dt><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg>Physics</dt>
-          <dd id="physics">Starting</dd>
-        </div>
-        <div>
-          <dt><svg viewBox="0 0 24 24"><path d="M8 6h8q4 0 5 5l1 7q-1 4-5-1l-1-1H8l-1 1q-4 5-5 1l1-7q1-5 5-5zm-3 5h5m-2.5-2.5v5M15 12h.2M18 10h.2"/></svg>Game state</dt>
-          <dd id="state">Boot</dd>
-        </div>
-        <div>
-          <dt><svg viewBox="0 0 24 24"><path d="M2 13h5l3-10 4 18 3-10 2 2h3"/></svg>Frame rate</dt>
-          <dd id="fps">— FPS</dd>
-        </div>
-        <div>
-          <dt><svg viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h6l3 3h7q2 0 2 2v9q0 2-2 2H4q-2 0-2-2zM2 10h20"/></svg>Asset manager</dt>
-          <dd id="assets">Starting</dd>
-        </div>
-      </dl>
-      <p role="alert" hidden></p>
+    <section class="page" id="settings" hidden>
+      <h2 tabindex="-1">Settings</h2>
+      <form id="preferences"></form>
+      <p id="notice" role="status"></p>
+      <div class="actions"><button class="back" data-action="home">← &nbsp; Back to Main Menu</button><button data-action="reset">Reset to defaults</button></div>
+    </section>
+    <section class="page" id="controls" hidden>
+      <h2 tabindex="-1">Controls</h2>
+      <p>Planned desktop controls for upcoming gameplay phases.</p>
+      <ul id="keys"></ul>
+      <button class="back" data-action="home">← &nbsp; Back to Main Menu</button>
+    </section>
+    <section class="page" id="achievements" hidden>
+      <h2 tabindex="-1">Achievements <span id="progress"></span></h2>
+      <ul id="awards"></ul>
+      <button class="back" data-action="home">← &nbsp; Back to Main Menu</button>
+    </section>
+    <section class="page" id="credits" hidden>
+      <h2 tabindex="-1">Credits</h2>
+      <h3>No Escape, Just Beats</h3>
+      <p>An independent school project.</p>
+      <p>AI-assisted development and concept design.<br>Mr. X is a fictional character.</p>
+      <h3>Genre</h3>
+      <p>Dark Comedy / Stealth / Escape Room</p>
+      <h3>Technologies</h3>
+      <p>JavaScript · Three.js · Rapier 3D · Vite · HTML5 · CSS3 · Web Audio API</p>
+      <h3>Asset attribution</h3>
+      <p>Barlow Condensed by The Barlow Project Authors (SIL OFL 1.1).<br>Procedural studio built with Three.js (MIT).</p>
+      <p>Licensed models, textures, music and sound effects will be listed here as they are added.</p>
+      <button class="back" data-action="home">← &nbsp; Back to Main Menu</button>
+    </section>
+    <section class="interlude" id="preview" hidden>
+      <h2 tabindex="-1">Gameplay preview</h2>
+      <p>Gameplay will be implemented in later phases.</p>
+      <button data-action="home">Return to Main Menu</button>
+    </section>
+    <section class="interlude" id="ended" hidden>
+      <h2 tabindex="-1">Session ended</h2>
+      <button data-action="home">Return to Menu</button>
     </section>
   </main>
-  <footer>Development scene</footer>
+  <dialog aria-labelledby="question" aria-describedby="quip">
+    <article>
+      <h2 id="question">Leaving already?</h2>
+      <p id="quip">Mr. X hasn't even dropped his new single.</p>
+      <div class="actions">
+        <button data-action="stay" autofocus>Stay</button>
+        <button data-action="confirm">Exit</button>
+      </div>
+    </article>
+  </dialog>
+  <aside id="diagnostics" hidden>
+    <strong>Developer diagnostics</strong>
+    <dl>
+      <dt>Renderer</dt><dd id="renderer"></dd>
+      <dt>Physics</dt><dd id="physics"></dd>
+      <dt>Game state</dt><dd id="state"></dd>
+      <dt>Frame rate</dt><dd id="fps"></dd>
+      <dt>Asset manager</dt><dd id="assets"></dd>
+    </dl>
+    <p role="alert" hidden></p>
+  </aside>
+  <div id="counter" hidden></div>
+  <div id="fade"></div>
 </body>
 </html>
