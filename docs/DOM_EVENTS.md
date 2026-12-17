@@ -5,10 +5,10 @@ The application registers 12 distinct native event types through EventManager.li
 | Type | Category | Registration and target | Purpose |
 | --- | --- | --- | --- |
 | click | Activation | MenuManager constructor, document (capture), #menu, dialog and article | Prepare trusted audio selection, delegate actions, distinguish dialog contents from backdrop. |
-| keydown | Keyboard | MenuManager constructor, document | Navigate with arrows, return with Escape and toggle F3 diagnostics in development. |
+| keydown | Keyboard | MenuManager constructor, document | Navigate with arrows and return with Escape. |
 | pointerenter | Pointer | MenuManager constructor, each main button | Highlight the button and request a future hover cue. |
-| pointerleave | Pointer | MenuManager constructor, buttons and document element | Clear hover or recenter the camera when leaving the document. |
-| pointermove | Pointer | MenuManager constructor, window | Update the parallax target on the home screen. |
+| pointerleave | Pointer | MenuManager constructor, buttons, document element and Firefox panels | Clear button or scrollbar hover and recenter the camera on document exit. |
+| pointermove | Pointer | MenuManager constructor, window and Firefox panels | Update the home parallax target and highlight the native scrollbar thumb in Firefox. |
 | blur | Focus | MenuManager constructor, window | Clear camera offset when another window takes focus. |
 | input | Form | SettingsMenu constructor, #preferences | Apply slider values and update percentages continuously. |
 | change | Form | SettingsMenu constructor, #preferences | Apply checkboxes, select options and fullscreen requests. |
@@ -21,4 +21,4 @@ The application registers 12 distinct native event types through EventManager.li
 
 The document captures clicks before the dialog handles them. Audio initialization is skipped until buffers exist and requires a trusted gesture. A click on a nested SVG bubbles to #menu, where event.target.closest finds the action button. Pointer handlers use event.currentTarget to style the registered button.
 
-The dialog article calls stopPropagation so clicks inside never reach the backdrop handler. The cancel listener calls preventDefault to finish the closing animation before closing the native dialog. Arrow keys suppress scrolling only on the main menu. F3 suppresses browser search only during development. Sliders and selects keep native keyboard behavior.
+The dialog article calls stopPropagation so clicks inside never reach the backdrop handler. The cancel listener calls preventDefault to finish the closing animation before closing the native dialog. Arrow keys suppress scrolling only on the main menu. Sliders and selects keep native keyboard behavior.

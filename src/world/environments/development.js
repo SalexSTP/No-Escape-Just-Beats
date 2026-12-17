@@ -146,6 +146,9 @@ export function createMenuEnvironment(scene, physics, renderer) {
 
   return {
     pointer,
+    fixedUpdate() {
+      if (ball.visible) physics.step()
+    },
     setDebug(enabled) {
       ball.visible = enabled
       if (enabled) {

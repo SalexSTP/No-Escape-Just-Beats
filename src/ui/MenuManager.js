@@ -1,10 +1,22 @@
 import { State } from '../core/GameState.js'
-import { gameConfig } from '../config/gameConfig.js'
 import { SettingsMenu } from './SettingsMenu.js'
 import { renderCollections } from './Collections.js'
 
 function animated(element) {
   return Promise.allSettled(element.getAnimations().map(animation => animation.finished))
+}
+
+// Firefox exposes scrollbar-color but no thumb pseudo-element. Only change
+// the color over the native thumb, leaving all scrolling to the browser.
+function highlightThumb(panel, x, y) {
+  const bounds = panel.getBoundingClientRect()
+  const height = panel.clientHeight
+  const ratio = height / panel.scrollHeight
+  const top = panel.scrollTop * ratio
+  const localY = y - bounds.top
+  const overThumb = ratio < 1 && x >= bounds.left + panel.clientWidth &&
+    x < bounds.right && localY >= top && localY < top + height * ratio
+  panel.classList.toggle('thumb-hover', overThumb)
 }
 
 export class MenuManager {
@@ -25,6 +37,14 @@ export class MenuManager {
       if (button && !this.busy) this.act(button.dataset.action)
     })
     events.listen(document, 'keydown', this.keydown)
+    if (!CSS.supports('selector(::-webkit-scrollbar)')) {
+      for (const panel of [...this.root.children, this.dialog]) {
+        events.listen(panel, 'pointermove', event => {
+          highlightThumb(event.currentTarget, event.clientX, event.clientY)
+        })
+        events.listen(panel, 'pointerleave', () => panel.classList.remove('thumb-hover'))
+      }
+    }
     events.listen(window, 'pointermove', event => {
       if (this.page !== 'home' || this.dialog.open) return
       environment.pointer.set(2 * event.clientX / innerWidth - 1, 2 * event.clientY / innerHeight - 1)
@@ -63,14 +83,6 @@ export class MenuManager {
   }
 
   keydown = event => {
-    if (event.key === 'F3' && gameConfig.debug) {
-      event.preventDefault()
-      if (event.repeat) return
-      const panel = this.game.overlay.panel
-      panel.hidden = !panel.hidden
-      this.game.environment.setDebug(!panel.hidden)
-      return
-    }
     if (this.dialog.open || this.busy) return
     if (event.key === 'Escape' && this.page !== 'home') {
       if (!event.repeat && !document.fullscreenElement) this.act('home')

@@ -28,7 +28,7 @@ Tests use the Node test runner. Vite writes a deployable static site into `dist/
 - Use the pointer or Up and Down to navigate. Enter or Space activates the focused button. Use Tab and Shift+Tab for forms. Escape backs out of submenus or cancels exit. The browser may handle Escape first in fullscreen.
 - PLAY fades into the preview. Return to Main Menu restores navigation. EXIT offers Stay or a session-ended screen that pauses rendering. Return to Menu resumes the session.
 - Settings apply immediately and persist in local storage when available. Fullscreen follows the browser. The initial reduced motion setting follows the OS. Sensitivity and inversion are saved for the future controller.
-- In the development server, F3 toggles diagnostics and the original physics demonstration. The separate FPS counter is available under Settings.
+- Enable the optional FPS counter under Settings → Graphics.
 - Controls shows planned bindings. Achievements starts at 0/8. Credits lists current attributions.
 
 ## Technology and layout
@@ -38,7 +38,7 @@ Vanilla JavaScript ES modules, HTML, CSS, native DOM events and Vite. Three.js r
 - `index.html`, `src/main.js` and `src/styles/` provide the page and startup code.
 - `src/core/` coordinates rendering, state, simulation, events, assets and audio.
 - `src/config/` holds game and graphics settings. World dimensions are in meters.
-- `src/world/environments/` contains the studio scene. `src/ui/` handles menus and diagnostics, `src/systems/` manages preferences and `src/utils/` contains storage and resource cleanup.
+- `src/world/environments/` contains the studio scene. `src/ui/` handles menus and the FPS counter, `src/systems/` manages preferences and `src/utils/` contains storage and resource cleanup.
 - `public/assets/` reserves models, textures, audio, images, fonts and animation directories.
 - `test/` contains foundation and menu state tests. Other empty source directories reserve space for later systems.
 - `docs/` contains the [design](docs/GAME_DESIGN.md), [progress](docs/DEVELOPMENT_PROGRESS.md), [event register](docs/DOM_EVENTS.md) and [credits](docs/ASSET_CREDITS.md).

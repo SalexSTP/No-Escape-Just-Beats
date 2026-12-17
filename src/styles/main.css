@@ -17,7 +17,26 @@ body { overflow: hidden }
 canvas, #fade, #menu, #menu > * { position: fixed; inset: 0; width: 100%; height: 100% }
 canvas, #fade { pointer-events: none }
 #menu { background: linear-gradient(90deg, #060609fa, #08080de6 21%, #09091168 42%, transparent 62%) }
-#menu > * { overflow: auto; padding: 4vh var(--inset); scrollbar-color: #676472 transparent }
+#menu > * { overflow: auto; padding: 4vh var(--inset) }
+
+#menu > *, dialog {
+  --track: #19191f;
+  --thumb: #777580;
+}
+:is(#menu > *, dialog)::-webkit-scrollbar { width: 6px; height: 6px }
+:is(#menu > *, dialog)::-webkit-scrollbar-track { background: var(--track) }
+:is(#menu > *, dialog)::-webkit-scrollbar-thumb { background: var(--thumb) }
+:is(#menu > *, dialog)::-webkit-scrollbar-thumb:hover { background: var(--gold) }
+
+/* Keep Chromium’s thumb hover rule separate from Firefox’s native scrollbar styling. */
+@supports not selector(::-webkit-scrollbar) {
+  #menu > *, dialog {
+    scrollbar-width: thin;
+    scrollbar-color: var(--thumb) var(--track);
+  }
+  #menu > .thumb-hover, dialog.thumb-hover { --thumb: var(--gold) }
+}
+
 button, select, input { cursor: pointer; font: inherit }
 button {
   background: none;
@@ -145,6 +164,15 @@ select { background: #21212b; border: 1px solid #ffffff44; padding: .13em .5em; 
 .page ul { padding: 0; margin-top: 1.2em }
 .page li { justify-content: space-between; min-height: 2.8em; padding: .45em 0 }
 #keys li { text-align: right }
+
+@media (max-height: 800px) {
+  #menu :is(#settings, #controls) { padding-block: 3vh }
+  #preferences h3 { margin-block: .9em .35em }
+  #controls p { margin-block: .6em .9em }
+  #keys { margin-top: .9em }
+  #keys li { min-height: 2.65em; padding-block: .36em }
+  :is(#settings, #controls) button { margin-top: .75em }
+}
 kbd { display: inline-block; background: #24242d; border: 1px solid #ffffff38; border-bottom-width: 3px; border-radius: 4px; padding: .18em .45em; font: bold .9em Consolas, monospace }
 #awards li { color: var(--muted); font-size: .94rem }
 #awards strong { display: block; font: italic 800 1.25rem var(--display); text-transform: uppercase; color: white; letter-spacing: .04em }
@@ -166,7 +194,7 @@ dialog [data-action=stay] { margin: 0 }
 dialog.closing { animation: leave .14s ease-in forwards }
 #fade { background: black; opacity: 0; transition: opacity .32s ease; z-index: 4 }
 #fade.black { opacity: 1 }
-#diagnostics, #counter {
+#game-error, #counter {
   position: fixed;
   top: 16px;
   right: 16px;
@@ -176,9 +204,6 @@ dialog.closing { animation: leave .14s ease-in forwards }
   font: 14px Consolas, monospace;
   pointer-events: none;
 }
-#diagnostics dl { display: grid; grid-template-columns: auto auto; gap: 8px 18px; margin-bottom: 0 }
-#diagnostics dt { color: white }
-#diagnostics:not([hidden]) + #counter { display: none }
 
 @keyframes enter { from { opacity: 0; translate: -12px 0 } }
 @keyframes leave { to { opacity: 0; translate: 0 8px } }

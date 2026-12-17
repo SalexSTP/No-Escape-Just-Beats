@@ -15,9 +15,10 @@ import { AudioManager } from './AudioManager.js'
 export class Game {
   state = new GameState()
 
-  constructor(viewport, overlay) {
+  constructor(viewport, fpsCounter) {
     this.viewport = viewport
-    this.overlay = overlay
+    this.fpsCounter = fpsCounter
+    this.errorMessage = document.querySelector('#game-error')
   }
 
   start() {
@@ -27,13 +28,11 @@ export class Game {
 
   async initialize() {
     this.state.startSession()
-    this.overlay.reset()
+    this.errorMessage.hidden = true
     this.events = new EventManager()
     this.audio = new AudioManager()
-    this.assets = new AssetManager(status => this.overlay.set('assets', status))
-    this.overlay.set('assets', 'Ready')
+    this.assets = new AssetManager()
     this.renderer = new Renderer(this.viewport)
-    this.overlay.set('renderer', 'WebGL 2')
     this.scene = new Scene()
     const { fov, near, far } = graphicsConfig.camera
     this.camera = new PerspectiveCamera(fov, 1, near, far)
@@ -43,17 +42,14 @@ export class Game {
     await physics.init()
     // A restart or hot reload can dispose this session while WebAssembly loads.
     if (this.physics !== physics) return
-    this.overlay.set('physics', 'Rapier 3D')
     this.environment = createMenuEnvironment(this.scene, physics, this.renderer.webgl)
     this.settings = new SettingsManager(matchMedia('(prefers-reduced-motion: reduce)').matches)
     this.applySettings()
     this.loop = new GameLoop({
-      fixedUpdate: () => {
-        if (!this.overlay.panel.hidden) physics.step()
-      },
+      fixedUpdate: () => this.environment.fixedUpdate(),
       update: (delta, now) => {
         this.environment.update(delta, this.settings.values.reduced)
-        this.overlay.frame(now)
+        this.fpsCounter.frame(now)
       },
       render: () => this.renderer.render(this.scene, this.camera),
       onError: this.fail,
@@ -68,7 +64,7 @@ export class Game {
   applySettings() {
     const values = this.settings.values
     document.documentElement.classList.toggle('reduced', values.reduced)
-    this.overlay.counter.hidden = !values.fps
+    this.fpsCounter.setEnabled(values.fps)
     for (const channel of ['master', 'music', 'effects']) {
       this.audio.setVolume(channel, values[channel] / 100)
     }
@@ -94,22 +90,22 @@ export class Game {
     if (this.state.current === State.SESSION_ENDED) {
       this.loop.pause()
       this.audio.stopMenu()
-      this.overlay.resetFps()
+      this.fpsCounter.reset()
     } else if (document.hidden) {
       this.state.pause()
       this.loop.pause()
     } else {
       this.state.resume()
-      this.overlay.resetFps()
+      this.fpsCounter.reset()
       this.loop.resume()
     }
-    this.overlay.set('state', this.state.current)
   }
 
   fail = error => {
     console.error('Game stopped', error)
     this.dispose()
-    this.overlay.error(error)
+    this.errorMessage.textContent = 'The game stopped. Reload the page to try again.'
+    this.errorMessage.hidden = false
   }
 
   restart() {
@@ -119,6 +115,7 @@ export class Game {
 
   dispose() {
     this.loop?.pause()
+    this.fpsCounter.setEnabled(false)
     this.menu?.dispose()
     this.menu = null
     this.scale = null
