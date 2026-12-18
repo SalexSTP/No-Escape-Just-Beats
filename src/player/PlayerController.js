@@ -22,8 +22,8 @@ export class PlayerController {
   }
 
   // Called on a fresh controller after all room colliders have been restored.
-  restore(saved) {
-    const valid = this.physics.restore(saved.position, saved.crouching)
+  restore(saved, bounds) {
+    const valid = this.physics.restore(saved.position, saved.crouching, bounds)
     if (valid) {
       this.yaw = saved.yaw
       this.pitch = saved.pitch

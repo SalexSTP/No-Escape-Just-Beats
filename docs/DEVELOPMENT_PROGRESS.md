@@ -1,4 +1,4 @@
-# Development progress · 0.3.2
+# Development progress · 0.4.0
 
 ## Phase 01 · Foundation
 
@@ -40,6 +40,14 @@ The optional FPS counter runs independently under Settings → Graphics. Rendere
 - Added a versioned active slot independent of preferences and achievements. Autosaves cover start, pickup, door motion, active play intervals, pause, return to menu and page lifecycle events. Restore validates the capsule after rebuilding the room and falls back to the rug when blocked.
 - Added tests for save validation, failures, restored state and collision safety. See the [design notes](GAME_DESIGN.md#active-run-format) for the schema and the [README](../README.md#local-saves) for browser storage limits.
 
+## Phase 04 · Chapter I — The Basement
+
+- Replaced the playable test room with a 7 × 6 × 2.6 m residential basement. The old room remains a controller test fixture.
+- Built four stations, an original record emblem and prints, central curled rug, locked metal exit, plumbing and alarm. The [object register](GAME_DESIGN.md#basement-object-register) documents 38 roots including six cartons and five inaccessible objects.
+- Added shared procedural PBR materials, printed details, instanced decorations, one cached shadow map, contact shadows and static Rapier collision geometry.
+- Added basement run schema version 2. Legacy room saves show an explanation. Settings, achievements and the silent save policy remain independent of chapter logic.
+- Added reachability, movement, exit collision and save compatibility tests. No new native DOM event types were necessary.
+
 ## Remaining work
 
-Character models, avatar animations, mirrors, final basement and house, puzzles, gameplay timers, flooding, AI, spatial audio and footstep sounds, real clues and inventory content, special actions, wheel-operated mechanisms, achievement conditions, final assets, cutscenes and endings remain future work. The initial bundle still includes the full Rapier compatibility build.
+Phase 05 puzzle logic, movable pieces, UV markings, radio tuning, torn-paper assembly, key and cabinet access, working mirror, randomized counts and code, keypad validation and failed attempts remain future work. The five-minute timer is reserved for Phase 06. Flooding, stairs into the house, the house itself, Mr. X, AI, spatial audio, final assets, character animation, story inventory, achievement conditions, cutscenes and endings remain unimplemented. See [asset notes](ASSET_CREDITS.md) for visual upgrades. The production bundle includes Rapier's compatibility build.

@@ -1,9 +1,9 @@
 import { characters } from '../config/characters.js'
 import { playerConfig } from '../config/playerConfig.js'
-import { roomId, doorId, tape } from '../config/testingRoom.js'
+import { roomId, doorId } from '../world/basement/Layout.js'
 
 export const saveKey = 'nejb.save.activeRun'
-const schemaVersion = 1
+const schemaVersion = 2
 export const autosaveInterval = 15
 
 export function newRun(characterId) {
@@ -27,23 +27,20 @@ export function validSave(data) {
   if (!player?.position || typeof player.crouching !== 'boolean') return false
   if (![player.position.x, player.position.y, player.position.z, player.yaw, player.pitch].every(Number.isFinite)) return false
   if (Math.abs(player.pitch) > playerConfig.pitchLimit) return false
-  if (!Array.isArray(data.inventory) || data.inventory.length > 1 || data.inventory.some(id => id !== tape.id)) return false
-  const door = data.doors?.[doorId]
-  return Number.isFinite(door?.angle) && door.angle >= 0 && door.angle <= Math.PI / 2 &&
-    (door.targetAngle === 0 || door.targetAngle === Math.PI / 2)
+  if (!Array.isArray(data.inventory) || data.inventory.length !== 0) return false
+  return data.doors?.[doorId]?.locked === true
 }
 
 export function snapshot(session) {
   const { player, room, inventory, run } = session
   const { x, y, z } = player.physics.feet
-  const { angle, targetAngle } = room.door
   return {
     version: schemaVersion, id: run.id, characterId: run.characterId,
     createdAt: run.createdAt, savedAt: Math.max(Date.now(), run.createdAt),
     environment: run.environment, state: run.state,
     player: { position: { x, y, z }, yaw: player.yaw, pitch: player.pitch, crouching: player.physics.crouching },
     inventory: inventory.slots.filter(Boolean).map(item => item.id),
-    doors: { [doorId]: { angle, targetAngle } },
+    doors: { [room.door.target.id]: { locked: room.door.locked } },
   }
 }
 
@@ -62,6 +59,9 @@ export class SaveManager {
     if (this.expected === null) return {}
     try {
       const run = JSON.parse(this.expected)
+      if (run?.environment === 'player-testing-room') {
+        return { message: 'Testing Room saves cannot be used in the basement. Choose New Game to start Chapter I.' }
+      }
       if (validSave(run)) return { run }
     } catch {
       // Keep damaged or newer data intact until the player starts a new run.

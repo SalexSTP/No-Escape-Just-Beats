@@ -1,6 +1,6 @@
 import { newRun } from '../systems/SaveManager.js'
 import { characters } from '../config/characters.js'
-import { roomName } from '../config/testingRoom.js'
+import { roomName } from '../world/basement/Layout.js'
 import { State } from '../core/GameState.js'
 import { SettingsMenu } from './SettingsMenu.js'
 import { renderCollections } from './Collections.js'

@@ -1,5 +1,5 @@
 import { characters } from '../config/characters.js'
-import { doorId } from '../config/testingRoom.js'
+import { spawn, bounds } from '../world/basement/Layout.js'
 import { autosaveInterval, snapshot } from '../systems/SaveManager.js'
 import { Scene } from 'three'
 import { State } from './GameState.js'
@@ -8,7 +8,7 @@ import { PlayerInput } from '../player/PlayerInput.js'
 import { InteractionManager } from '../interactions/InteractionManager.js'
 import { Inventory } from '../inventory/Inventory.js'
 import { GameplayHUD } from '../ui/GameplayHUD.js'
-import { createTestingRoom, spawn } from '../world/environments/PlayerTestingRoom.js'
+import { createBasement } from '../world/basement/BasementEnvironment.js'
 import { disposeTree } from '../utils/dispose.js'
 
 export class PlaySession {
@@ -36,27 +36,17 @@ export class PlaySession {
     this.camera = this.player.camera
     this.hud = new GameplayHUD()
     this.interactions = new InteractionManager(this.scene, this.camera)
-    this.room = createTestingRoom(this.scene, this.physics.world, this.interactions, {
-      inspect: item => {
-        this.hud.inspect(item)
-        this.screen(State.INSPECTION, 'inspection')
-      },
-      collect: item => {
-        if (!this.inventory.add(item)) return false
-        this.hud.pickup(item)
-        this.save()
-        return true
-      },
+    this.scene.environment = game.scene.environment
+    this.scene.environmentIntensity = 0.26
+    this.room = createBasement(this.scene, this.physics.world, this.interactions, item => {
+      this.hud.inspect(item)
+      this.screen(State.INSPECTION, 'inspection')
     })
-    this.room.key.shadow.mapSize.setScalar(game.settings.values.shadows)
-    if (saved) {
-      this.room.door.restore(saved.doors[doorId])
-      this.room.restoreInventory(saved.inventory, this.inventory)
-    }
-    // Query only after Rapier has indexed the restored door and static scenery.
+    this.room.setShadowSize(game.settings.values.shadows)
+    // Index all static colliders before validating a saved pose.
     this.physics.step()
     if (saved) {
-      this.usedFallback = !this.player.restore(saved.player)
+      this.usedFallback = !this.player.restore(saved.player, bounds)
       this.physics.step()
     }
     this.input = new PlayerInput(this, game.renderer.webgl.domElement)
@@ -71,14 +61,14 @@ export class PlaySession {
   }
 
   get active() {
-    return this.game.state.current === State.TEST_ROOM
+    return this.game.state.current === State.BASEMENT
   }
 
   activate() {
     this.game.loop.resetTiming()
     this.player.resetInterpolation()
     this.hud.message.hidden = true
-    this.game.state.enter(State.TEST_ROOM)
+    this.game.state.enter(State.BASEMENT)
     this.game.menu.show('playing', false)
     this.hud.root.hidden = false
     this.update(0)
@@ -105,21 +95,15 @@ export class PlaySession {
 
   perform(action, value) {
     if (!this.active) return false
-    const previousTarget = this.room.door.targetAngle
-    const handled = this.interactions.perform(action, value)
-    if (previousTarget !== this.room.door.targetAngle) this.save()
-    return handled
+    return this.interactions.perform(action, value)
   }
 
   fixedUpdate(dt) {
     if (!this.active) return
     this.player.fixedUpdate(dt, this.input.keys)
-    const { door } = this.room
-    const moving = door.angle !== door.targetAngle
-    door.step(dt, this.player.physics.collider)
     this.physics.step()
     this.elapsedSinceSave += dt
-    if ((moving && door.angle === door.targetAngle) || this.elapsedSinceSave >= autosaveInterval) this.save()
+    if (this.elapsedSinceSave >= autosaveInterval) this.save()
   }
 
   update(dt, alpha) {

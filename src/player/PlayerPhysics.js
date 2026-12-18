@@ -36,9 +36,10 @@ export class PlayerPhysics {
     return this.crouching ? config.crouching : config.standing
   }
 
-  restore(position, crouching) {
+  restore(position, crouching, bounds = { halfWidth: 6, halfDepth: 5, maxFeet: 0.96 }) {
     const { x, y, z } = position
-    if (Math.abs(x) > 6 - config.radius || Math.abs(z) > 5 - config.radius || y < 0 || y > 0.96) return false
+    if (Math.abs(x) > bounds.halfWidth - config.radius || Math.abs(z) > bounds.halfDepth - config.radius ||
+      y < 0 || y > bounds.maxFeet) return false
     const { height } = crouching ? config.crouching : config.standing
     const shape = capsule(height)
     const center = { x, y: y + height / 2, z }

@@ -94,7 +94,7 @@ export class Game {
     }
     this.audio.setMuted(values.muted)
     this.environment.setShadowSize(values.shadows)
-    this.session?.room.key.shadow.mapSize.setScalar(values.shadows)
+    this.session?.room.setShadowSize(values.shadows)
     if (this.scale !== values.scale) {
       this.scale = values.scale
       this.resize()

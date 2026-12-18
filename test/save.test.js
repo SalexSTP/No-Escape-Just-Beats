@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import { Scene } from 'three'
 import { SaveManager, saveKey, newRun, snapshot, validSave } from '../src/systems/SaveManager.js'
 import { characters } from '../src/config/characters.js'
-import { doorId, tape } from '../src/config/testingRoom.js'
+import { doorId, spawn, bounds } from '../src/world/basement/Layout.js'
 import { PhysicsManager } from '../src/core/PhysicsManager.js'
 import { PlayerController } from '../src/player/PlayerController.js'
-import { createTestingRoom, spawn } from '../src/world/environments/PlayerTestingRoom.js'
+import { createBasement } from '../src/world/basement/BasementEnvironment.js'
 import { InteractionManager } from '../src/interactions/InteractionManager.js'
 import { Inventory } from '../src/inventory/Inventory.js'
 import { disposeTree } from '../src/utils/dispose.js'
@@ -27,18 +27,14 @@ async function setup(t, saved) {
   const player = new PlayerController(physics.world, spawn, { values: { sensitivity: 50 } })
   const inventory = new Inventory()
   const interactions = new InteractionManager(scene, player.camera)
-  const room = createTestingRoom(scene, physics.world, interactions, { collect: item => inventory.add(item) })
+  const room = createBasement(scene, physics.world, interactions, () => {})
   t.after(() => {
     player.physics.dispose()
     physics.dispose()
     disposeTree(scene)
   })
-  if (saved) {
-    room.door.restore(saved.doors[doorId])
-    room.restoreInventory(saved.inventory, inventory)
-  }
   physics.step()
-  if (saved) assert.ok(player.restore(saved.player))
+  if (saved) assert.ok(player.restore(saved.player, bounds))
   return { run: saved ?? newRun('girl'), player, inventory, room, interactions }
 }
 
@@ -58,45 +54,46 @@ test('character definitions share the physical size and capsule ends are counted
   }
 })
 
-test('inventory, mid-swing door, crouched pose and orientation survive a new world', async t => {
+test('basement save restores crouched pose and orientation with the exit still locked', async t => {
   const first = await setup(t)
-  first.inventory.add(tape)
-  first.room.door.target.use()
-  first.room.door.step(1 / 60, first.player.physics.collider)
   first.player.look(450, 160)
-  assert.ok(first.player.physics.restore({ x: 3.4, y: 0.01, z: -1.5 }, true))
+  assert.ok(first.player.physics.restore({ x: 1.4, y: 0.01, z: -1.5 }, true, bounds))
   const memory = storage()
   const manager = new SaveManager(() => memory)
   assert.deepEqual(manager.read(), {})
   assert.ok(manager.write(snapshot(first)))
   const data = manager.read().run
+  assert.equal(data.version, 2)
+  assert.equal(data.environment, 'basement')
   assert.equal(data.characterId, 'girl')
-  assert.deepEqual(data.inventory, [tape.id])
-  const restored = await setup(t, data)
-  const { room, player, inventory } = restored
+  assert.deepEqual(data.inventory, [])
+  assert.deepEqual(data.doors[doorId], { locked: true })
+  const { room, player } = await setup(t, data)
   assert.deepEqual(player.previousFeet, first.player.physics.feet)
   assert.equal(player.camera.position.y, 0.71)
   assert.equal(player.yaw, first.player.yaw)
   assert.equal(player.pitch, first.player.pitch)
-  assert.deepEqual(inventory.slots, first.inventory.slots)
-  const [mesh, target] = [...restored.interactions.targets].find(([, entry]) => entry.id === tape.id)
-  assert.ok(!target.enabled && !mesh.visible)
-  assert.equal(room.door.angle, first.room.door.angle)
-  assert.deepEqual(room.door.collider.translation(), first.room.door.collider.translation())
-  assert.ok(!room.door.target.enabled)
-  for (let i = 0; i < 60; i++) room.door.step(1 / 60, player.physics.collider)
-  assert.equal(room.door.angle, Math.PI / 2)
-  assert.ok(room.door.target.enabled)
+  assert.equal(room.door.angle, 0)
+  assert.equal(room.door.locked, true)
 })
 
-test('unsafe save positions leave a fresh player on the spawn rug', async t => {
+test('old room records are left intact and cannot be continued', () => {
+  const memory = storage()
+  const legacy = JSON.stringify({ version: 1, environment: 'player-testing-room', inventory: ['demo-tape'] })
+  memory.setItem(saveKey, legacy)
+  const { run, message } = new SaveManager(() => memory).read()
+  assert.equal(run, undefined)
+  assert.match(message, /Testing Room.*New Game/)
+  assert.equal(memory.getItem(saveKey), legacy)
+})
+
+test('unsafe save positions leave a fresh player on the basement rug', async t => {
   const { player } = await setup(t)
-  for (const [x, y, z] of [[50, 0, 0], [0, -4, 1], [0, 0.77, 3], [0, 0.01, -0.6],
-    [1.87, 0.01, 1.47], [3.4, 0.01, -1.5], [-2, 0.01, 0.16], [1.6, 0.01, -0.6]]) {
-    assert.equal(player.restore({ position: { x, y, z }, crouching: false, yaw: 2, pitch: 0 }), false)
-    assert.deepEqual(player.physics.feet.toArray(), [0, 0.01, 3.6])
+  for (const [x, y, z] of [[4, 0.01, 0], [0, -4, 1], [0, 0.77, 1], [0, 0.01, 2.98],
+    [1.87, 0.01, -2.47], [-2, 0.01, 2.6], [2, 0.01, 2.6], [-3.15, 0.01, -1.2]]) {
+    assert.equal(player.restore({ position: { x, y, z }, crouching: false, yaw: 2, pitch: 0 }, bounds), false)
+    assert.deepEqual(player.physics.feet.toArray(), [0, 0.01, spawn.z])
   }
-  assert.ok(player.physics.restore({ x: -4.5, y: 0.91, z: 0.3 }, false))
 })
 
 test('reject corrupt and incompatible data, preserve a valid slot on write failure', async t => {
@@ -109,8 +106,8 @@ test('reject corrupt and incompatible data, preserve a valid slot on write failu
     assert.equal(memory.getItem(saveKey), malformed)
   }
   assert.ok(manager.write(valid))
-  for (const bad of [{ version: 2 }, { environment: 'unknown' }, { state: 'completed' },
-    { characterId: 'constructor' }, { inventory: [tape.id, tape.id] }, { doors: {} },
+  for (const bad of [{ version: 3 }, { environment: 'unknown' }, { state: 'completed' },
+    { characterId: 'constructor' }, { inventory: ['demo-tape'] }, { doors: {} }, { doors: { [doorId]: { locked: false } } },
     { player: { ...valid.player, pitch: NaN } }]) {
     assert.equal(validSave({ ...valid, ...bad }), false)
     assert.equal(manager.write({ ...valid, ...bad }), false)

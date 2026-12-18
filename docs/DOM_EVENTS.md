@@ -1,11 +1,11 @@
-# Native DOM events · Phase 03.2
+# Native DOM events · Phase 04
 
 The application registers 20 distinct native event types through EventManager.listen. It forwards options to addEventListener and keeps removal functions for disposal. Menu navigation reuses the same listeners. PlayerInput owns a second EventManager for one room session and disposes it on restart or return to the studio. Locations below refer to src/core/Game.js, src/ui/MenuManager.js, src/ui/SettingsMenu.js and src/player/PlayerInput.js.
 
 | Type | Category | Registration and target | Purpose |
 | --- | --- | --- | --- |
-| click | Activation | MenuManager constructor, document (capture), #menu, dialog and article. PlayerInput constructor, document | Prepare audio on trusted clicks, delegate menu actions including New Game, Start New Run, Continue Run, Save & Main Menu and confirmations, distinguish backdrop clicks and use the targeted object on a locked left click. |
-| keydown | Keyboard | MenuManager and PlayerInput constructors, document | Navigate menus with arrows and Escape, skipping hidden Continue Run. Character radios keep native keyboard behavior. In play, use WASD, Shift to sprint and C to crouch. Use E for interaction, Tab for inventory, P for pause and Escape for secondary pause or pointer release. Space routes a future special action. Repeats never trigger another use. |
+| click | Activation | MenuManager constructor, document (capture), #menu, dialog and article. PlayerInput constructor, document | Prepare audio on trusted clicks, delegate menu actions including New Game, Start New Run, Continue Run, Save & Main Menu and confirmations, distinguish backdrop clicks and inspect the visible basement object on a locked left click. |
+| keydown | Keyboard | MenuManager and PlayerInput constructors, document | Navigate menus with arrows and Escape, skipping hidden Continue Run. Character radios keep native keyboard behavior. In play, use WASD, Shift to sprint and C to crouch. Use E to inspect an accessible prop, Tab for inventory, P for pause and Escape for secondary pause or pointer release. Space routes a future special action. Repeats never trigger another use. |
 | keyup | Keyboard | PlayerInput constructor, document | Remove released codes even after the modifier state changes. |
 | mousemove | Mouse | PlayerInput constructor, document | Convert finite movementX and movementY to yaw and pitch only in focused play with the current pointer lock. |
 | dragstart | Drag | PlayerInput constructor, canvas | Cancel native dragging only during active play. |
@@ -21,9 +21,13 @@ The application registers 20 distinct native event types through EventManager.li
 | change | Form | SettingsMenu constructor, #preferences and MenuManager constructor, #characters | Apply checkboxes, select options and fullscreen requests. A bubbling radio change enables Start New Run once a character is selected. |
 | resize | Window | Game.initialize, window | Update the drawing buffer, studio projection, framing and player camera aspect. |
 | fullscreenchange | Fullscreen | SettingsMenu and PlayerInput constructors, document | Sync the checkbox with document.fullscreenElement and clear active input. Pause on an unexpected change. The saved preference stays separate. |
-| visibilitychange | Page lifecycle | Game.initialize, document | Save the loaded run, pause active play and suspend the loop while hidden. Restart rendering with a fresh timestamp on return. Gameplay still requires Resume. |
+| visibilitychange | Page lifecycle | Game.initialize, document | Silently save the loaded basement run, pause active play and suspend the loop while hidden. Restart rendering with a fresh timestamp on return. Gameplay still requires Resume. |
 | pagehide | Page lifecycle | Game.initialize, window | Attempt a final synchronous save of a loaded run when navigating away or closing the page. Browsers can skip this event on forced termination. |
 | cancel | Dialog | MenuManager constructor, dialog | Dismiss Exit, New Game, Restart or leave-without-saving confirmations without accepting them. |
+
+## Basement interaction path
+
+Phase 04 reuses the existing listeners. PlayerInput routes E and left click to use and right click to inspect. PlaySession asks InteractionManager for the first visible surface under the crosshair. An enabled registered root in range can open the inspection panel through GameplayHUD. A closed door or cabinet blocks objects behind it. The concealed notes, key, UV clue and mirror have no active interaction. Decorative objects and keypad buttons have no individual DOM listeners. Closing the panel requests pointer lock from that click.
 
 ## Propagation and defaults
 

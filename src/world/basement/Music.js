@@ -1,0 +1,124 @@
+import * as T from 'three'
+import { flat, front, halfPi, sideways } from './BuildKit.js'
+import { workbench } from './Workbench.js'
+
+export function music(north, k) {
+  const { group, box, cylinder, oval, ring, material, mesh, plane, contact, label, cord, register,
+    steel, black, iron, cream, walnut, brass } = k
+  const desk = workbench(north, k, 1.99, true)
+  const radio = group(desk, [-0.337, 0.024, -0.02], [0, 0.1, 0])
+  register(radio, 'music.radio', 'Old FM radio', 'A battered portable receiver. A sticker claims it belongs to the world’s next biggest DJ.', 'radio')
+  const shell = material('paint', 0x9c3620)
+  contact(desk, 0.94, 0.44, [-0.337, 0.002, -0.02])
+  for (const x of [-0.254, 0.254]) {
+    box(radio, [0.085, 0.044, 0.123], [x, -0.002, 0], black, 0.008)
+    box(radio, [0.024, 0.19, 0.041], [x, 0.416, -0.045], steel, 0.009)
+  }
+  box(radio, [0.535, 0.042, 0.049], [0, 0.502, -0.045], black, 0.014)
+  box(radio, [0.689, 0.37, 0.202], [0, 0.185, 0], shell, 0.027)
+  box(radio, [0.655, 0.334, 0.024], [0, 0.185, 0.104], cream, 0.013)
+  cylinder(radio, 0.144, 0.022, [-0.152, 0.184, 0.119], black, front)
+  ring(radio, 0.145, 0.008, [-0.152, 0.184, 0.132], brass)
+  for (let i = -10; i <= 10; i++) {
+    box(radio, [0.005, Math.sqrt(0.0195 - (i * 0.013) ** 2) * 2, 0.005], [-0.152 + i * 0.013, 0.184, 0.133], iron)
+  }
+  const screen = group(radio, [0.154, 0.277, 0.121])
+  screen.name = 'fmScale'
+  box(screen, [0.286, 0.087, 0.012], [0, 0, 0], black, 0.005)
+  label(screen, 0.262, 0.031, [0, 0.019, 0.007], 'FM     88    92    96    100    104    108', '#3c2a1e', '#ffde8a')
+  for (let i = -18; i <= 18; i++) box(screen, [0.0016, i % 3 ? 0.01 : 0.021, 0.002], [i * 0.007, -0.014, 0.007], brass)
+  const dial = group(radio, [0.213, 0.153, 0.131])
+  register(dial, 'music.radio.tuningDial', 'Tuning dial', 'A ribbed dial under the FM scale. The radio is quiet.', 'dial')
+  cylinder(dial, 0.068, 0.059, [0, 0, 0], iron, front)
+  cylinder(dial, 0.058, 0.015, [0, 0, 0.033], steel, front)
+  box(dial, [0.005, 0.031, 0.004], [0, 0.039, 0.041], black)
+  for (const x of [0.04, 0.102]) cylinder(radio, 0.026, 0.04, [x, 0.156, 0.133], black, front)
+  label(radio, 0.294, 0.042, [0.156, 0.057, 0.118], "PROPERTY OF THE WORLD'S NEXT BIGGEST DJ.", '#f7be44')
+  const antenna = group(radio, [-0.283, 0.354, -0.06], [0, 0, 0.4])
+  cylinder(antenna, 0.007, 0.767, [0, 0.382, 0], steel, null, 0.003)
+  oval(antenna, [0.009, 0.011, 0.009], [0, 0.764, 0], black)
+  // Separate jagged edges and pivots for the later assembly view.
+  for (let i = 0; i < 3; i++) {
+    const shape = new T.Shape()
+    shape.moveTo(-0.079, -0.083)
+    shape.lineTo(0.079, -0.083)
+    for (let j = 0; j < 11; j++) shape.lineTo(0.075 + Math.cos(j * 5 + i) * 0.008, j * 0.016 - 0.072)
+    shape.lineTo(-0.079, 0.088)
+    shape.closePath()
+    const scrap = group(desk, [-0.484 + 0.219 * i, 0.004, 0.26], [-halfPi, 0, [0.1, -0.14, 0.09][i]])
+    mesh(scrap, new T.ShapeGeometry(shape), material('paper', 0xffefc9), [0, 0, 0])
+    for (let j = -2; j < 3; j++) box(scrap, [0.102, 0.002, 0.001], [0, j * 0.012, 0.001], iron)
+    cylinder(scrap, 0.008, 0.002, [0.024 * (i - 1), 0.006, 0.002], black, front)
+    register(scrap, 'music.note.fragment' + (i + 1), 'Torn paper', 'A torn strip of sheet music. The ragged edges look like they could fit together.', 'fragment')
+  }
+  contact(desk, 0.21, 0.183, [-0.879, 0.002, 0.066])
+  contact(desk, 1.12, 0.69, [0.566, 0.002, -0.125])
+  contact(desk, 0.51, 0.21, [0.343, 0.002, 0.234])
+  const deck = group(desk, [0.566, 0, -0.125])
+  box(deck, [0.804, 0.251, 0.411], [0, 0.13, 0], walnut, 0.012)
+  box(deck, [0.747, 0.202, 0.02], [0, 0.13, 0.207], steel, 0.006)
+  for (const x of [-0.138, 0.138]) {
+    cylinder(deck, 0.116, 0.02, [x, 0.269, 0], black)
+    cylinder(deck, 0.098, 0.009, [x, 0.281, 0], brass)
+    for (let j = 0; j < 3; j++) cylinder(deck, 0.023, 0.006, [x + 0.06 * Math.sin(j * 2.094), 0.287, 0.06 * Math.cos(j * 2.094)], iron)
+    label(deck, 0.123, 0.067, [x, 0.158, 0.219], '╱  VU  ╲', '#ffce80')
+  }
+  for (let i = -3; i <= 3; i++) cylinder(deck, 0.018, 0.022, [i * 0.068, 0.079, 0.226], black, front)
+  for (const x of [-0.289, 0.289]) cylinder(deck, 0.043, 0.045, [x, 0.139, 0.239], iron, front)
+  // Lay the padded headband on its side with metal yokes and separate ear cushions.
+  ring(desk, 0.138, 0.014, [0.343, 0.068, 0.226], black, flat, Math.PI)
+  ring(desk, 0.153, 0.004, [0.343, 0.068, 0.226], steel, flat, Math.PI)
+  for (const sign of [-1, 1]) {
+    const x = 0.343 + sign * 0.135
+    const ear = group(desk, [x, 0.068, 0.251], [0, sign * 0.36, 0])
+    cylinder(ear, 0.064, 0.042, [0, 0, 0], iron, sideways)
+    cylinder(ear, 0.053, 0.009, [sign * 0.023, 0, 0], steel, sideways)
+    ring(ear, 0.052, 0.016, [-sign * 0.028, 0, 0], black, [0, halfPi, 0])
+    ring(ear, 0.061, 0.004, [sign * 0.02, 0, 0], brass, [0, halfPi, 0])
+  }
+  cord(desk, [[0.479, 0.03, 0.26], [0.69, 0.009, 0.31], [0.8, 0.012, 0.239], [0.94, 0.01, 0.38], [0.905, -0.45, 0.41], [0.481, -0.471, 0.394], [0.458, -0.408, 0.12]], 0.006)
+  for (const x of [-0.66, 0.66]) {
+    const speaker = group(desk, [x, -0.408, 0])
+    box(speaker, [0.319, 0.474, 0.35], [0, 0, 0], black, 0.014)
+    cylinder(speaker, 0.113, 0.022, [0, -0.068, 0.18], brass, front)
+    cylinder(speaker, 0.06, 0.024, [0, 0.124, 0.18], iron, front)
+    oval(speaker, [0.046, 0.046, 0.024], [0, -0.068, 0.198], black)
+  }
+  const mug = group(desk, [-0.879, 0, 0.066])
+  cylinder(mug, 0.061, 0.149, [0, 0.075, 0], cream)
+  cylinder(mug, 0.054, 0.003, [0, 0.15, 0], walnut)
+  ring(mug, 0.046, 0.011, [-0.061, 0.08, 0], cream)
+  label(mug, 0.077, 0.046, [0, 0.081, 0.062], 'DJ #1')
+  // Homemade gold record and original gig poster.
+  for (const [i, title] of ['ONE PLAY', 'NIGHT SHIFT'].entries()) {
+    const frame = group(desk, [-0.058 + 0.819 * i, 0.924, -0.396])
+    box(frame, [0.671, 0.85, 0.044], [0, 0, 0], iron, 0.008)
+    const poster = k.ink(title, 512, 640, ctx => {
+      ctx.fillStyle = i ? '#202034' : '#cda369'
+      ctx.fillRect(0, 0, 512, 640)
+      ctx.fillStyle = i ? '#eb5c34' : '#251f1d'
+      ctx.fillRect(21, 21, 470, 598)
+      ctx.fillStyle = i ? '#ffdb95' : '#f7c470'
+      ctx.textAlign = 'center'
+      ctx.font = 'italic 900 78px Arial'
+      ctx.fillText(title, 256, i ? 111 : 519, 412)
+      ctx.font = 'bold 26px Arial'
+      ctx.fillText(i ? 'MR. X   /   LIVE IN THE CELLAR' : 'CERTIFIED BY MOM', 256, 569)
+      if (i) {
+        ctx.beginPath()
+        ctx.arc(256, 337, 174, 0, Math.PI * 2)
+        ctx.fill()
+        for (let j = 0; j < 12; j++) {
+          ctx.fillStyle = j > 6 ? '#282035' : '#ec5a31'
+          ctx.fillRect(16, 286 + j * 21, 480, 2 + j * 1.45)
+        }
+      }
+    })
+    plane(frame, 0.62, 0.795, [0, 0, 0.024], poster)
+    if (!i) {
+      cylinder(frame, 0.218, 0.023, [0, 0.103, 0.038], brass, front)
+      for (let j = 1; j <= 5; j++) ring(frame, 0.08 + j * 0.025, 0.002, [0, 0.103, 0.05], brass)
+      cylinder(frame, 0.073, 0.006, [0, 0.103, 0.052], shell, front)
+    }
+  }
+}

@@ -17,7 +17,10 @@ export class InteractionManager {
     if (!definition.id || [...this.targets.values()].some(t => t.id === definition.id)) {
       throw new Error('Interaction IDs must be unique')
     }
-    const target = { enabled: true, ...definition }
+    const target = {
+      root, enabled: true, radius: playerConfig.reach, inspectable: !!definition.inspect,
+      ...definition,
+    }
     this.targets.set(root, target)
     return target
   }
@@ -34,14 +37,17 @@ export class InteractionManager {
         if (!node.visible) visible = false
         target ??= this.targets.get(node)
       }
-      if (visible) return target?.enabled ? target : null
+      if (!visible) continue
+      if (!target?.enabled || hit.distance > target.radius) return null
+      if (target.accessible && !target.accessible()) return null
+      return target
     }
     return null
   }
 
   perform(action, value) {
     const target = this.find()
-    if (!target?.[action]) return false
+    if (!target?.[action] || (action === 'inspect' && !target.inspectable)) return false
     target[action](value)
     return true
   }
