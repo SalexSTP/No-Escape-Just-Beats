@@ -1,7 +1,11 @@
 export const State = Object.freeze({
   BOOT: 'BOOT',
   LOADING: 'LOADING',
-  PREVIEW: 'PREVIEW',
+  READY: 'READY',
+  TEST_ROOM: 'TEST_ROOM',
+  INVENTORY: 'INVENTORY',
+  INSPECTION: 'INSPECTION',
+  PUZZLE: 'PUZZLE',
   SESSION_ENDED: 'SESSION_ENDED',
   PAUSED: 'PAUSED',
   MAIN_MENU: 'MAIN_MENU',
@@ -38,7 +42,7 @@ export class GameState {
   }
 
   pause() {
-    if (![State.MAIN_MENU, State.PREVIEW].includes(this.current)) return
+    if (![State.MAIN_MENU, State.TEST_ROOM].includes(this.current)) return
     this.previous = this.current
     this.current = State.PAUSED
   }

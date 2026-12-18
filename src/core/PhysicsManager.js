@@ -8,6 +8,18 @@ export class PhysicsManager {
     initialization ??= RAPIER.init()
     await initialization
     if (this.disposed || this.world) return
+    this.createWorld()
+  }
+
+  // Session worlds can be created synchronously once the shared WASM is ready.
+  fork() {
+    if (!this.world) throw new Error('Physics has not initialized')
+    const physics = new PhysicsManager()
+    physics.createWorld()
+    return physics
+  }
+
+  createWorld() {
     this.world = new RAPIER.World(gameConfig.physics.gravity)
     this.world.timestep = gameConfig.physics.timestep
   }

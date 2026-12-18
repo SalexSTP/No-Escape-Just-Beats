@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/src/styles/main.css">
+  <link rel="stylesheet" href="/src/styles/gameplay.css">
   <title>No Escape, Just Beats</title>
   <script type="module" src="/src/main.js"></script>
 </head>
@@ -15,7 +16,9 @@
       <h1>No Escape,<br><span>Just Beats</span></h1>
       <p class="tagline">Escape the house. Survive the music.</p>
       <nav aria-label="Main menu">
-        <button data-action="play" style="--i:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3 21 12 5 21Z"/></svg>play</button>
+        <button data-action="continue" hidden style="--i:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3 21 12 5 21Z"/></svg>Continue Run</button>
+        <span id="run-summary" hidden></span>
+        <button class="primary" data-action="new" style="--i:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3 21 12 5 21Z"/></svg>New Game</button>
         <button data-action="settings" style="--i:1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6m4 0h6M4 12h10m4 0h2M4 18h3m4 0h9M10 4h4v4h-4zM14 10h4v4h-4zM7 16h4v4H7z"/></svg>settings</button>
         <button data-action="controls" style="--i:2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h8q4 0 5 5l1 7q-1 4-5-1l-1-1H8l-1 1q-4 5-5 1l1-7q1-5 5-5zm-3 5h5m-2.5-2.5v5M15 12h.2M18 10h.2"/></svg>controls</button>
         <button data-action="achievements" style="--i:3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3H18V9a6 6 0 0 1-12 0ZM6 5H2q0 7 5 7m11-7h4q0 7-5 7M12 15v5m-5 1h10"/></svg>achievements</button>
@@ -23,10 +26,57 @@
         <button data-action="exit" style="--i:5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H4v18h6M9 12h13m-5-5 5 5-5 5"/></svg>exit</button>
       </nav>
       <footer>
-        <span>v0.2.0 <b>/</b> Development build</span>
+        <span>v0.3.2 <b>/</b> Development build</span>
         <strong><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><path d="M5 12a7 7 0 0 1 7-7m7 7a7 7 0 0 1-7 7"/></svg>Mr. X Records</strong>
       </footer>
     </div>
+    <section class="page" id="characters" hidden>
+      <h2 tabindex="-1" id="choose-title">Choose Your Character</h2>
+      <div role="radiogroup" aria-labelledby="choose-title" class="choices">
+        <label class="choice">
+          <input type="radio" name="character" value="boy">
+          <svg viewBox="0 0 160 148" aria-hidden="true">
+            <circle cx="80" cy="79" r="63" fill="#353343"/>
+            <g stroke="#524e65" fill="none"><circle cx="80" cy="79" r="56"/><circle cx="80" cy="79" r="51"/></g>
+            <path fill="#16151f" d="M42 70Q31 13 81 13t37 57"/>
+            <path fill="#456c88" d="M22 148q4-32 44-37h28q40 5 44 37"/>
+            <path fill="#d89264" d="M66 94h28v23q-14 17-28 0z"/>
+            <path fill="#d89264" d="M43 69q0-44 37-44t37 44q0 40-37 43-37-3-37-43"/>
+            <path fill="#16151f" d="M43 70Q27 40 49 25L40 11l26 7L83 4l13 15 21-4-4 14q16 13 2 38L99 41 82 56l-1-12-33 20Z"/>
+            <path fill="none" stroke="#ffd21f" stroke-width="7" d="M34 79V60a46 46 0 0 1 92 0v19"/>
+            <path stroke="#12111a" stroke-width="19" stroke-linecap="round" d="M39 66v19m82-19v19"/>
+            <path stroke="#ffd21f" stroke-width="11" stroke-linecap="round" d="M35 67v17m90-17v17"/>
+            <path stroke="#201920" stroke-linecap="round" stroke-width="5" d="M65 72v4m30-4v4"/>
+            <path fill="none" stroke="#5d312d" stroke-width="3" stroke-linecap="round" d="M73 91q7 6 15-1"/>
+            <path fill="none" stroke="#fff9" stroke-width="3" d="M62 121l5 22m31-22-5 22"/>
+          </svg>
+          <span>boy</span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="character" value="girl">
+          <svg viewBox="0 0 160 148" aria-hidden="true">
+            <circle cx="80" cy="79" r="63" fill="#353343"/>
+            <g stroke="#524e65" fill="none"><circle cx="80" cy="79" r="56"/><circle cx="80" cy="79" r="51"/></g>
+            <path fill="#16151f" d="M39 75Q27 16 81 12q45 3 41 63l12 42H26Z"/>
+            <path fill="#935880" d="M22 148q4-32 44-37h28q40 5 44 37"/>
+            <path fill="#f2b68a" d="M66 94h28v23q-14 17-28 0z"/>
+            <path fill="#f2b68a" d="M43 69q0-44 37-44t37 44q0 40-37 43-37-3-37-43"/>
+            <path fill="#16151f" d="M43 76Q25 23 80 17q49 1 38 59-15-9-27-36-14 20-48 24Z"/>
+            <path fill="none" stroke="#ffd21f" stroke-width="7" d="M34 79V60a46 46 0 0 1 92 0v19"/>
+            <path stroke="#12111a" stroke-width="19" stroke-linecap="round" d="M39 66v19m82-19v19"/>
+            <path stroke="#ffd21f" stroke-width="11" stroke-linecap="round" d="M35 67v17m90-17v17"/>
+            <path stroke="#201920" stroke-linecap="round" stroke-width="5" d="M65 72v4m30-4v4"/>
+            <path fill="none" stroke="#5d312d" stroke-width="3" stroke-linecap="round" d="M73 91q7 6 15-1"/>
+            <path fill="none" stroke="#fff9" stroke-width="3" d="M62 121l5 22m31-22-5 22"/>
+          </svg>
+          <span>girl</span>
+        </label>
+      </div>
+      <div class="actions">
+        <button data-action="start" disabled>Start New Run</button>
+        <button class="back" data-action="home">← &nbsp; Back</button>
+      </div>
+    </section>
     <section class="page" id="settings" hidden>
       <h2 tabindex="-1">Settings</h2>
       <form id="preferences"></form>
@@ -35,7 +85,7 @@
     </section>
     <section class="page" id="controls" hidden>
       <h2 tabindex="-1">Controls</h2>
-      <p>Planned desktop controls for upcoming gameplay phases.</p>
+      <p>Desktop controls for the Player Testing Room.</p>
       <ul id="keys"></ul>
       <button class="back" data-action="home">← &nbsp; Back to Main Menu</button>
     </section>
@@ -58,10 +108,41 @@
       <p>Licensed models, textures, music and sound effects will be listed here as they are added.</p>
       <button class="back" data-action="home">← &nbsp; Back to Main Menu</button>
     </section>
-    <section class="interlude" id="preview" hidden>
-      <h2 tabindex="-1">Gameplay preview</h2>
-      <p>Gameplay will be implemented in later phases.</p>
-      <button data-action="home">Return to Main Menu</button>
+    <section id="begin" class="room-ui" hidden>
+      <div>
+        <small>Player Testing Room</small>
+        <button data-action="resume">Click to Begin</button>
+        <p>Mouse to look · P to pause</p>
+        <button class="leave" data-action="leave">Save &amp; Main Menu</button>
+      </div>
+    </section>
+    <section id="pause" hidden>
+      <h2 tabindex="-1">Paused</h2>
+      <p id="lock-error" role="status" hidden>Mouse capture was blocked. Allow it in your browser and choose Resume.</p>
+      <nav aria-label="Pause menu">
+        <button class="primary" data-action="resume">Resume</button>
+        <button data-action="settings">Settings</button>
+        <button data-action="controls">Controls</button>
+        <button data-action="restart">Restart</button>
+        <button data-action="leave">Save &amp; Main Menu</button>
+      </nav>
+    </section>
+    <section id="inspection" class="room-ui" hidden>
+      <article>
+        <small>Inspection</small>
+        <h2 tabindex="-1"></h2>
+        <p></p>
+        <button data-action="resume">Close</button>
+      </article>
+    </section>
+    <section id="inventory" class="room-ui" hidden>
+      <article>
+        <h2 tabindex="-1">Inventory</h2>
+        <ol id="slots"></ol>
+        <h3>Discovered clues</h3>
+        <p>No clues yet.</p>
+        <button data-action="resume">Close</button>
+      </article>
     </section>
     <section class="interlude" id="ended" hidden>
       <h2 tabindex="-1">Session ended</h2>
@@ -79,7 +160,18 @@
     </article>
   </dialog>
   <p id="game-error" role="alert" hidden></p>
+  <div id="hud" hidden>
+    <div id="room-intro">
+      <strong>Player Testing Room</strong>
+      <span>WASD Move · Shift Sprint · C Crouch</span>
+      <span>E Use · Right click Inspect · Tab Inventory · P Pause · Esc Release mouse</span>
+    </div>
+    <div id="crosshair"></div>
+    <div id="prompt" hidden></div>
+    <div id="pickup" role="status" hidden></div>
+  </div>
   <div id="counter" hidden></div>
+  <div id="save-notice" role="status" hidden></div>
   <div id="fade"></div>
 </body>
 </html>

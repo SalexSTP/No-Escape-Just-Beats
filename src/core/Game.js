@@ -1,3 +1,5 @@
+import { SaveManager } from '../systems/SaveManager.js'
+import { PlaySession } from './PlaySession.js'
 import { PerspectiveCamera, Scene } from 'three'
 import { graphicsConfig } from '../config/graphicsConfig.js'
 import { createMenuEnvironment } from '../world/environments/development.js'
@@ -14,6 +16,7 @@ import { AudioManager } from './AudioManager.js'
 
 export class Game {
   state = new GameState()
+  saves = new SaveManager()
 
   constructor(viewport, fpsCounter) {
     this.viewport = viewport
@@ -46,19 +49,40 @@ export class Game {
     this.settings = new SettingsManager(matchMedia('(prefers-reduced-motion: reduce)').matches)
     this.applySettings()
     this.loop = new GameLoop({
-      fixedUpdate: () => this.environment.fixedUpdate(),
-      update: (delta, now) => {
-        this.environment.update(delta, this.settings.values.reduced)
+      fixedUpdate: dt => {
+        if (this.session) this.session.fixedUpdate(dt)
+        else this.environment.fixedUpdate()
+      },
+      update: (delta, now, alpha) => {
+        if (this.session) this.session.update(delta, alpha)
+        else this.environment.update(delta, this.settings.values.reduced)
         this.fpsCounter.frame(now)
       },
-      render: () => this.renderer.render(this.scene, this.camera),
+      render: () => {
+        const view = this.session ?? this
+        this.renderer.render(view.scene, view.camera)
+      },
       onError: this.fail,
     })
     this.events.listen(window, 'resize', this.resize)
     this.events.listen(document, 'visibilitychange', this.syncVisibility)
+    this.events.listen(window, 'pagehide', () => this.session?.save())
     this.menu = new MenuManager(this)
     this.state.ready()
     this.syncVisibility()
+  }
+
+  loadRoom(run, saved) {
+    this.endRoom()
+    this.session = new PlaySession(this, run, saved)
+    this.resize()
+    this.state.enter(State.READY)
+  }
+
+  endRoom() {
+    this.loop?.resetTiming()
+    this.session?.dispose()
+    this.session = null
   }
 
   applySettings() {
@@ -70,6 +94,7 @@ export class Game {
     }
     this.audio.setMuted(values.muted)
     this.environment.setShadowSize(values.shadows)
+    this.session?.room.key.shadow.mapSize.setScalar(values.shadows)
     if (this.scale !== values.scale) {
       this.scale = values.scale
       this.resize()
@@ -77,6 +102,10 @@ export class Game {
   }
 
   enter(state) {
+    if (this.session && (state === State.VICTORY || state === State.GAME_OVER)) {
+      this.session.run.state = 'completed'
+      this.saves.clearCompleted(this.session.run.id)
+    }
     this.state.enter(state)
     this.syncVisibility()
   }
@@ -84,6 +113,10 @@ export class Game {
   resize = () => {
     this.renderer.resize(this.camera, this.scale)
     this.environment.resize(this.camera)
+    if (this.session) {
+      this.session.camera.aspect = this.camera.aspect
+      this.session.camera.updateProjectionMatrix()
+    }
   }
 
   syncVisibility = () => {
@@ -92,10 +125,15 @@ export class Game {
       this.audio.stopMenu()
       this.fpsCounter.reset()
     } else if (document.hidden) {
-      this.state.pause()
+      if (this.session) {
+        const wasPlaying = this.session.active
+        this.session.input.interrupt()
+        // Active play saves through pause. Other screens still need a snapshot.
+        if (!wasPlaying) this.session.save()
+      } else this.state.pause()
       this.loop.pause()
     } else {
-      this.state.resume()
+      if (!this.session) this.state.resume()
       this.fpsCounter.reset()
       this.loop.resume()
     }
@@ -116,6 +154,7 @@ export class Game {
   dispose() {
     this.loop?.pause()
     this.fpsCounter.setEnabled(false)
+    this.endRoom()
     this.menu?.dispose()
     this.menu = null
     this.scale = null

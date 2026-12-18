@@ -1,0 +1,55 @@
+body:has(#hud:not([hidden])) canvas {
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+#hud { pointer-events: none; position: fixed; inset: 0; text-shadow: 0 1px 3px #000 }
+#crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 3px 1px #0008;
+}
+.aimed #crosshair { background: var(--gold); width: 8px; height: 8px }
+#room-intro, #prompt, #pickup {
+  position: absolute;
+  background: #101015dc;
+  padding: .6em 1em;
+  font-size: .9rem;
+}
+#room-intro { left: 3vw; bottom: 5vh; border-left: 3px solid var(--gold); max-width: 90vw }
+#room-intro strong { font: italic 800 1.5rem var(--display); text-transform: uppercase; color: var(--gold) }
+#room-intro span { display: block }
+#pickup, #prompt { left: 50%; transform: translateX(-50%); font-weight: bold; color: var(--gold) }
+#prompt { top: calc(50% + 24px) }
+#pickup { top: 12% }
+#menu #pause { display: grid; align-content: safe center; background: #08080ca3 }
+#pause nav { margin-top: 2rem; margin-bottom: 0 }
+#lock-error { max-width: 28em }
+.room-ui { display: grid; justify-items: center; align-content: safe center; background: #09090db3 }
+#menu:has(.room-ui:not([hidden])) { background: transparent }
+#begin { background: #08080c40; text-align: center }
+#begin > div, .room-ui article {
+  max-width: min(100%, 38rem);
+  background: #131319f5;
+  border-top: 3px solid var(--gold);
+  padding: clamp(20px, 3vw, 46px);
+  animation: enter .2s ease-out;
+}
+#begin > div { padding: 1.5rem 2.2rem }
+.room-ui small { display: block; margin-bottom: 1.2em; color: var(--gold) }
+.room-ui h2 { font-size: clamp(32px, 5vh, 68px) }
+.room-ui p { margin: 1em 0; color: #e2e0eb; line-height: 1.6 }
+.room-ui [data-action=resume] { background: var(--gold); color: #101014 }
+.room-ui [data-action=resume]:hover { background: white }
+#begin [data-action=resume] { font-size: 1.65rem; width: 100% }
+.leave { font-size: 1.05rem }
+#slots { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; padding: 0; list-style: none }
+#slots li { background: #ffffff09; border: 1px solid var(--rule); padding: 1rem; min-height: 5rem; font-size: .95rem; color: var(--muted) }
+#slots strong { display: block; color: white; margin-bottom: .35em }
+#inventory article { width: 36rem }

@@ -1,3 +1,6 @@
+import { newRun } from '../systems/SaveManager.js'
+import { characters } from '../config/characters.js'
+import { roomName } from '../config/testingRoom.js'
 import { State } from '../core/GameState.js'
 import { SettingsMenu } from './SettingsMenu.js'
 import { renderCollections } from './Collections.js'
@@ -25,7 +28,13 @@ export class MenuManager {
     this.root = document.querySelector('#menu')
     this.dialog = document.querySelector('dialog')
     this.fade = document.querySelector('#fade')
-    this.buttons = [...this.root.querySelectorAll('nav button')]
+    this.notice = document.querySelector('#save-notice')
+    this.picker = document.querySelector('#characters')
+    this.startButton = this.picker.querySelector('[data-action=start]')
+    game.events.listen(this.picker, 'change', () => {
+      this.startButton.disabled = !this.picker.querySelector('input:checked')
+    })
+    this.buttons = [...this.root.querySelectorAll('#home nav button')]
     this.settings = new SettingsMenu(game)
     renderCollections()
     this.show('home', false)
@@ -46,7 +55,7 @@ export class MenuManager {
       }
     }
     events.listen(window, 'pointermove', event => {
-      if (this.page !== 'home' || this.dialog.open) return
+      if (game.session || this.busy || this.page !== 'home' || this.dialog.open) return
       environment.pointer.set(2 * event.clientX / innerWidth - 1, 2 * event.clientY / innerHeight - 1)
     })
     const centerPointer = () => environment.pointer.set(0, 0)
@@ -83,30 +92,93 @@ export class MenuManager {
   }
 
   keydown = event => {
-    if (this.dialog.open || this.busy) return
+    if (this.dialog.open || this.busy || this.page === 'playing' || event.ctrlKey || event.altKey || event.metaKey) return
+    if (this.game.session && event.key === 'Escape') {
+      if (event.repeat) return
+      if (this.page === 'settings' || this.page === 'controls') this.show('pause')
+      else if (this.page !== 'pause') this.game.session.screen(State.PAUSED, 'pause')
+      return
+    }
     if (event.key === 'Escape' && this.page !== 'home') {
       if (!event.repeat && !document.fullscreenElement) this.act('home')
       return
     }
-    if (this.page !== 'home' || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
+    if (!['home', 'pause'].includes(this.page) || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
+    const buttons = this.page === 'home' ? this.buttons.filter(button => !button.hidden) : [...this.root.querySelectorAll('#pause nav button')]
     event.preventDefault()
-    const index = this.buttons.indexOf(document.activeElement)
-    const length = this.buttons.length
+    const index = buttons.indexOf(document.activeElement)
+    const length = buttons.length
     const next = event.key === 'ArrowDown' ? index + 1 : (index < 0 ? length : index) - 1
-    this.buttons[(next + length) % length].focus()
+    buttons[(next + length) % length].focus()
+  }
+
+  notify(text) {
+    clearTimeout(this.noticeTimeout)
+    this.notice.textContent = text
+    this.notice.hidden = false
+    this.noticeTimeout = setTimeout(() => { this.notice.hidden = true }, 6500)
+  }
+
+  refreshSave() {
+    const { run, message } = this.game.saves.read()
+    const [resume, fresh] = this.buttons
+    const summary = document.querySelector('#run-summary')
+    summary.hidden = resume.hidden = !run
+    resume.classList.toggle('primary', !!run)
+    fresh.classList.toggle('primary', !run)
+    if (run) {
+      const time = new Date(run.savedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+      summary.textContent = roomName + ' · ' + characters[run.characterId].name + '\nLast saved ' + time
+    } else if (message) this.notify(message)
+    return run
+  }
+
+  confirm(action) {
+    const prompts = {
+      exit: ['Leaving already?', "Mr. X hasn't even dropped his new single.", 'Stay', 'Exit'],
+      new: ['Start a new run?', 'Your current run will be replaced.', 'Cancel', 'New Game'],
+      restart: ['Restart this run?', 'Your current progress will be reset.', 'Cancel', 'Restart'],
+      discard: ['Leave without saving?', 'The latest changes could not be saved.', 'Cancel', 'Leave'],
+    }
+    const [title, detail, cancel, accept] = prompts[action]
+    this.confirmAction = action
+    this.game.environment.pointer.set(0, 0)
+    this.dialog.querySelector('#question').textContent = title
+    this.dialog.querySelector('#quip').textContent = detail
+    this.dialog.querySelector('[data-action=stay]').textContent = cancel
+    this.dialog.querySelector('[data-action=confirm]').textContent = accept
+    this.dialog.showModal()
   }
 
   act(action) {
-    if (action === 'exit') {
-      this.game.environment.pointer.set(0, 0)
-      this.dialog.showModal()
-      return
-    }
+    if (action === 'exit' || action === 'restart') return this.confirm(action)
     if (action === 'reset') return this.settings.change('reset')
-    if (action === 'play' || this.page === 'preview') {
-      this.transition(action === 'play' ? 'preview' : 'home')
+    if (action === 'resume') return this.game.session.input.request()
+    if (action === 'new') {
+      if (this.refreshSave()) return this.confirm('new')
+      return this.show('characters')
+    }
+    if (action === 'start') {
+      const choice = this.picker.querySelector('input:checked')
+      if (choice) this.transition(newRun(choice.value)).catch(this.game.fail)
       return
     }
+    if (action === 'continue') {
+      const saved = this.refreshSave()
+      if (saved) {
+        const { id, characterId, createdAt, environment, state } = saved
+        this.transition({ id, characterId, createdAt, environment, state }, saved).catch(this.game.fail)
+      } else {
+        this.notify('Run unavailable. Start a new game instead.')
+        this.buttons[1].focus()
+      }
+      return
+    }
+    if (action === 'leave') {
+      if (!this.game.session.save()) return this.confirm('discard')
+      return this.transition().catch(this.game.fail)
+    }
+    if (this.game.session && action === 'home') return this.show('pause')
     if (this.page === 'ended') this.game.enter(State.MAIN_MENU)
     if (action !== 'home') this.game.audio.playMenu('submenu')
     this.show(action)
@@ -114,19 +186,30 @@ export class MenuManager {
 
   show(page, focus = true) {
     const previous = this.page
+    if (page !== previous && this.game.session?.input.pending) this.game.session.input.release()
     this.page = page
     this.game.environment.pointer.set(0, 0)
     for (const section of this.root.children) section.hidden = section.id !== page
+    this.root.hidden = page === 'playing'
+    if (this.root.hidden) return
+    if (page === 'home') this.refreshSave()
+    if (page === 'characters') {
+      for (const option of this.picker.querySelectorAll('input')) option.checked = false
+      this.startButton.disabled = true
+    }
     const active = document.getElementById(page)
+    if (['settings', 'controls'].includes(page)) {
+      active.querySelector('.back').textContent = this.game.session ? '←  Back to Pause' : '←  Back to Main Menu'
+    }
     active.scrollTop = 0
     if (!focus) return
     const target = page === 'home'
-      ? this.buttons.find(button => button.dataset.action === previous) ?? this.buttons[0]
-      : active.querySelector('h2')
+      ? this.buttons.find(button => button.dataset.action === previous) ?? this.buttons.find(button => !button.hidden)
+      : active.querySelector('h2') ?? active.querySelector('button')
     target.focus({ preventScroll: true })
   }
 
-  async transition(page) {
+  async transition(run, saved) {
     this.busy = true
     this.root.inert = true
     this.game.audio.playMenu('transition')
@@ -134,14 +217,28 @@ export class MenuManager {
     this.fade.classList.add('black')
     await animated(this.fade)
     if (this.disposed) return
-    this.game.enter(page === 'preview' ? State.PREVIEW : State.MAIN_MENU)
-    this.show(page, false)
+    if (run) {
+      try {
+        this.game.loadRoom(run, saved)
+      } catch (error) {
+        console.error('Room initialization failed', error)
+        this.notify('Could not load the room. Your previous save was kept.')
+        run = null
+      }
+    }
+    if (!run) {
+      this.game.endRoom()
+      this.game.enter(State.MAIN_MENU)
+    }
+    this.show(run ? 'begin' : 'home', false)
     this.fade.classList.remove('black')
     await animated(this.fade)
     if (this.disposed) return
     this.root.inert = false
     this.busy = false
-    const target = page === 'home' ? this.buttons[0] : document.querySelector('#preview h2')
+    if (run && !saved) this.game.session.save()
+    if (this.game.session?.usedFallback) this.notify('Saved position blocked. Returned to the spawn rug.')
+    const target = run ? document.querySelector('#begin button') : this.buttons.find(button => !button.hidden)
     target.focus({ preventScroll: true })
   }
 
@@ -152,20 +249,26 @@ export class MenuManager {
     await animated(this.dialog)
     if (this.disposed) return
     this.dialog.close()
-    if (!confirm) this.root.querySelector('[data-action=exit]').focus()
     this.dialog.classList.remove('closing')
     this.busy = false
-    if (confirm) {
+    if (!confirm) return
+    if (this.confirmAction === 'new') this.show('characters')
+    if (this.confirmAction === 'restart') this.transition(this.game.session.run).catch(this.game.fail)
+    if (this.confirmAction === 'discard') this.transition().catch(this.game.fail)
+    if (this.confirmAction === 'exit') {
       this.show('ended')
       this.game.enter(State.SESSION_ENDED)
     }
   }
 
   dispose() {
+    clearTimeout(this.noticeTimeout)
+    this.notice.hidden = true
     this.disposed = true
     this.dialog.close()
     this.dialog.classList.remove('closing')
     this.fade.classList.remove('black')
     this.root.inert = true
+    this.root.hidden = false
   }
 }

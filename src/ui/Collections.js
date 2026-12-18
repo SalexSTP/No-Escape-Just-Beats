@@ -3,9 +3,9 @@ import { readData, saveData } from '../utils/storage.js'
 const controls = [
   ['W A S D', 'Move'], ['Mouse', 'Look around'], ['E', 'Interact'],
   ['Left Mouse Button', 'Use / Select'], ['Right Mouse Button', 'Inspect'],
-  ['Shift', 'Sprint'], ['Ctrl', 'Crouch'], ['Space', 'Special interactions'],
-  ['Tab', 'Inventory and clues'], ['Mouse Wheel', 'Adjust and rotate mechanisms'],
-  ['Esc', 'Pause / Release mouse'],
+  ['Shift', 'Sprint'], ['C', 'Hold to crouch'], ['Space', 'Special actions (planned)'],
+  ['Tab', 'Open inventory'], ['Mouse Wheel', 'Adjust mechanisms (planned)'],
+  ['P', 'Pause'], ['Esc', 'Release mouse / Pause'],
 ]
 
 const achievements = [

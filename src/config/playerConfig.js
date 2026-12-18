@@ -1,0 +1,15 @@
+export const playerConfig = {
+  radius: 0.20,
+  standing: { height: 1.25, eye: 1.15, speed: 2.5 },
+  crouching: { height: 0.80, eye: 0.70, speed: 1.2 },
+  sprintSpeed: 4.2,
+  acceleration: 28,
+  fov: 75,
+  sprintFov: 80,
+  pitchLimit: 85 * Math.PI / 180,
+  radiansPerPixel: 0.002,
+  reach: 2,
+  skin: 0.01,
+  stepHeight: 0.21,
+  snapDistance: 0.23,
+}

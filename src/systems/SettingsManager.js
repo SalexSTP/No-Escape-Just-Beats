@@ -17,7 +17,7 @@ export class SettingsManager {
       master: gameConfig.audio.master * 100,
       music: gameConfig.audio.music * 100,
       effects: gameConfig.audio.effects * 100,
-      muted: false, fps: false, reduced, sensitivity: 50, invert: false,
+      muted: false, fps: false, fullscreenPreferred: false, reduced, sensitivity: 50, invert: false,
       ...presets.high,
     }
     this.values = { ...this.defaults }

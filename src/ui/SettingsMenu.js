@@ -7,7 +7,7 @@ const rows = [
   ['scale', 'Render resolution'], ['shadows', 'Shadow quality', { 512: 'Low', 1024: 'Medium', 2048: 'High' }],
   ['fullscreen', 'Fullscreen', 'checkbox'], ['fps', 'FPS counter', 'checkbox'],
   ['reduced', 'Reduced motion', 'checkbox'],
-  ['Controls', null, 'For future gameplay'],
+  ['Controls'],
   ['sensitivity', 'Mouse sensitivity'], ['invert', 'Invert Y-axis', 'checkbox'],
 ]
 
@@ -48,15 +48,23 @@ export class SettingsMenu {
     this.refresh()
   }
 
+  // The checkbox reports the browser's actual state, even after a native exit.
   syncFullscreen() {
     const field = this.form.elements.fullscreen
     field.checked = Boolean(document.fullscreenElement)
     field.disabled = !document.fullscreenEnabled
+    const hint = 'Fullscreen is off. Select it again to restore your preference.'
+    if (!field.checked && this.game.settings.values.fullscreenPreferred && !this.notice.textContent) {
+      this.notice.textContent = hint
+    } else if (field.checked && this.notice.textContent === hint) {
+      this.notice.textContent = ''
+    }
     if (field.disabled) this.notice.textContent = 'Fullscreen unavailable in this browser.'
   }
 
   async fullscreen(enabled) {
-    this.notice.textContent = ''
+    const saved = this.game.settings.change('fullscreenPreferred', enabled)
+    this.notice.textContent = saved ? '' : 'Fullscreen preference applies to this session only.'
     try {
       if (enabled) await document.documentElement.requestFullscreen()
       else if (document.fullscreenElement) await document.exitFullscreen()
@@ -77,6 +85,7 @@ export class SettingsMenu {
   refresh() {
     const { values, preset } = this.game.settings
     for (const [name, value] of Object.entries({ ...values, preset })) {
+      if (name === 'fullscreenPreferred') continue
       const field = this.form.elements.namedItem(name)
       if (field.type === 'checkbox') field.checked = value
       else field.value = value

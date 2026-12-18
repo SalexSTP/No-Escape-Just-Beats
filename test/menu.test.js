@@ -33,13 +33,13 @@ test('settings validate persisted fields and preserve safe preferences', t => {
   assert.equal(temporary.values.music, 23)
 })
 
-test('visibility restores the preview and cannot restart an ended session', () => {
+test('visibility restores the room and cannot restart an ended session', () => {
   const state = new GameState()
-  state.enter(State.PREVIEW)
+  state.enter(State.TEST_ROOM)
   state.pause()
   state.pause()
   state.resume()
-  assert.equal(state.current, State.PREVIEW)
+  assert.equal(state.current, State.TEST_ROOM)
   state.enter(State.SESSION_ENDED)
   state.pause()
   state.resume()
