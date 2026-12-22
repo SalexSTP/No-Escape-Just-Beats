@@ -1,4 +1,4 @@
-# Development progress · 0.4.0
+# Development progress · 0.5.1
 
 ## Phase 01 · Foundation
 
@@ -48,6 +48,21 @@ The optional FPS counter runs independently under Settings → Graphics. Rendere
 - Added basement run schema version 2. Legacy room saves show an explanation. Settings, achievements and the silent save policy remain independent of chapter logic.
 - Added reachability, movement, exit collision and save compatibility tests. No new native DOM event types were necessary.
 
+## Phase 05 · Basement puzzles
+
+- Linked the four puzzle chains, loose rug and security keypad to existing station roots. The collision-aware door leads to a temporary completion screen.
+- Added close-up devices, a Tab clue journal, two physical pickups, synthesized sound cues and synchronized world animations. Reduced motion settles moving parts immediately.
+- Added schema 3 with per-run solutions, progress, failure counts, pose restoration and a new-game notice for old development saves. The third failed complete code emits a single event. Further attempts remain possible.
+- Added randomized logic tests across 1,000 layouts. See [puzzle guide](BASEMENT_PUZZLES.md) for reproduction steps and [event register](DOM_EVENTS.md) for native input.
+
+## Phase 05.1 · Physical interactions
+
+Device inspection uses the basement meshes and a separate camera. Players read notes in place, equip real inventory items and manually install batteries and the winding key. The docked lamp reveals paper, the independent FM receiver requires stable tuning and the keypad latches a visible alarm. Schema 4 stores item locations, equipment and device state. See [station guide](BASEMENT_PUZZLES.md).
+
+The journal and automatic clue tracking are removed. E handles world interactions. Left click switches the equipped UV flashlight. The same object docks in the red desk lamp. Paper fragments and number wheels are movable Three.js meshes. The FM dial uses 0.1 MHz steps, with 1.5 seconds of uninterrupted reception. The mirror reflects the physical clue. The third complete wrong attempt triggers the alarm once, even before any puzzles have been solved.
+
+The test suite covers 1,000 randomized layouts, all 204 FM targets, manual equipment, visibility, alarm persistence, collision checks and Continue Run. The five-minute target still needs timed playtesting.
+
 ## Remaining work
 
-Phase 05 puzzle logic, movable pieces, UV markings, radio tuning, torn-paper assembly, key and cabinet access, working mirror, randomized counts and code, keypad validation and failed attempts remain future work. The five-minute timer is reserved for Phase 06. Flooding, stairs into the house, the house itself, Mr. X, AI, spatial audio, final assets, character animation, story inventory, achievement conditions, cutscenes and endings remain unimplemented. See [asset notes](ASSET_CREDITS.md) for visual upgrades. The production bundle includes Rapier's compatibility build.
+The five-minute timer is reserved for Phase 06. Flooding, stairs into the house, the house itself, Mr. X, AI, spatial audio, final assets, character animation, story inventory, achievement conditions, cutscenes and endings remain unimplemented. See [asset notes](ASSET_CREDITS.md) for visual upgrades. The production bundle includes Rapier's compatibility build.

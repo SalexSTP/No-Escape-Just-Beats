@@ -12,8 +12,9 @@ export function securityDoor(scene, south, k, world, interactions, inspect) {
   pivot.name = doorId
   const door = new InteractiveDoor(world, pivot, 1.01, 2.11, 0.085, interactions, doorId)
   door.locked = true
-  const description = 'A steel security door. The deadbolts are engaged and the keypad is locked.'
-  const show = () => inspect({ name: 'Security door', description })
+  door.open = door.target.use
+  const description = 'The door is locked.'
+  const show = () => inspect?.({ name: 'Security door', description })
   Object.assign(door.target, {
     name: 'Security door', description, prompt: 'Inspect locked door', puzzle: 'exit',
     use: show, inspect: show, inspectable: true,
@@ -33,6 +34,12 @@ export function securityDoor(scene, south, k, world, interactions, inspect) {
   box(leaf, [0.74, 0.31, 0.015], [0, 1.594, 0.049], black, 0.004)
   label(leaf, 0.71, 0.097, [0, 1.682, 0.058], 'WARNING', '#ffbe28')
   label(leaf, 0.71, 0.156, [0, 1.552, 0.058], 'THREE FAILED ATTEMPTS WILL\nACTIVATE THE FLOOD SYSTEM.')
+  box(leaf, [0.174, 0.046, 0.044], [-0.472, 1.01, 0.081], steel, 0.003).name = 'bolt'
+  // Short enclosed threshold beyond the real wall opening. No house is loaded.
+  solid(south, [1.18, 0.15, 0.7], [0, -0.075, -0.35], iron)
+  box(south, [1.18, 2.2, 0.1], [0, 1.1, -0.71], black)
+  for (const x of [-0.56, 0.56]) box(south, [0.08, 2.2, 0.46], [x, 1.1, -0.43], iron)
+  label(south, 0.78, 0.228, [0, 1.28, -0.65], 'EXIT   ↑', '#124838', '#ffffff')
   const pad = group(south, [-0.803, 1.18, 0.05])
   register(pad, 'exit.keypad', 'Security keypad', 'Ten digits and two function keys. This panel controls the basement lock.', 'keypad')
   box(pad, [0.285, 0.465, 0.087], [0, 0, 0], iron, 0.019)
@@ -42,15 +49,17 @@ export function securityDoor(scene, south, k, world, interactions, inspect) {
   const indicators = group(pad, [0, 0.091, 0.055])
   register(indicators, 'exit.statusLights', 'Lock indicators', 'The red lock indicator is lit.', 'indicator')
   box(indicators, [0.207, 0.029, 0.006], [0, 0, 0], black)
-  for (let i = -1; i <= 1; i++) cylinder(indicators, 0.01, 0.007, [i * 0.07, 0, 0.005], i === -1 ? glow(0xff3527) : iron, front)
+  for (let i = -1; i <= 1; i++) cylinder(indicators, 0.01, 0.007, [i * 0.07, 0, 0.005], i === -1 ? glow(0xff3527) : iron, front).name = 'status' + i
   for (const [i, key] of ['1','2','3','4','5','6','7','8','9','CLEAR','0','ENTER'].entries()) {
     const x = (i % 3 - 1) * 0.077, y = 0.033 - Math.floor(i / 3) * 0.067
-    box(pad, [0.071, 0.059, 0.026], [x, y, 0.064], black, 0.006)
-    label(pad, 0.065, 0.048, [x, y, 0.078], key, '#222227', key === 'ENTER' ? '#9dffc1' : key === 'CLEAR' ? '#ff8b67' : '#ffffff')
+    const button = group(pad, [x, y, 0.064])
+    button.name = 'key-' + key
+    box(button, [0.071, 0.059, 0.026], [0, 0, 0], black, 0.006)
+    label(button, 0.065, 0.048, [0, 0, 0.014], key, '#222227', key === 'ENTER' ? '#9dffc1' : key === 'CLEAR' ? '#ff8b67' : '#ffffff')
   }
   cylinder(south, 0.012, 0.86, [-0.81, 1.84, 0.026], steel)
   box(south, [0.25, 0.22, 0.094], [-0.81, 1.92, 0.05], iron, 0.01)
-  k.oval(south, [0.076, 0.079, 0.062], [-0.81, 1.92, 0.095], material('glass', 0xd01d11))
+  k.oval(south, [0.076, 0.079, 0.062], [-0.81, 1.92, 0.095], material('glass', 0xd01d11)).name = 'alarmLens'
   box(south, [0.286, 0.08, 0.016], [-0.81, 1.755, 0.043], black, 0.004)
   label(south, 0.277, 0.074, [-0.81, 1.755, 0.052], 'FLOOD ALARM', '#ad3022', '#ffffff')
   return door
@@ -112,13 +121,13 @@ export function rug(scene, k) {
     for (let i = 0; i < pos.count; i++) {
       const x = initial[i * 3], y = initial[i * 3 + 1]
       const curl = Math.max(0, (x - y - 1.78) / 0.37)
-      pos.setXYZ(i, x + Math.sin(y * 31) * 0.003, y + Math.sin(x * 35) * 0.004, height * curl ** 2)
+      pos.setXYZ(i, x - height * curl ** 2 + Math.sin(y * 31) * 0.003, y + height * curl ** 2 + Math.sin(x * 35) * 0.004, height * curl ** 2)
     }
     pos.needsUpdate = true
     geo.computeVertexNormals()
     geo.computeBoundingSphere()
   }
-  liftCorner(0.055)
+  liftCorner(0.078)
   const note = k.box(scene, [0.18, 0.002, 0.117], [1.107, 0.004, 0.795], k.material('paper', 0xffe6ae))
   k.register(note, 'center.sequenceNote', 'Folded note', 'A folded page under the rug.', 'note', false)
   return liftCorner

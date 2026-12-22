@@ -1,3 +1,4 @@
+import { generate } from '../puzzles/Generation.js'
 import { newRun } from '../systems/SaveManager.js'
 import { characters } from '../config/characters.js'
 import { roomName } from '../world/basement/Layout.js'
@@ -43,7 +44,7 @@ export class MenuManager {
     const { events, environment, audio } = game
     events.listen(this.root, 'click', event => {
       const button = event.target.closest('button')
-      if (button && !this.busy) this.act(button.dataset.action)
+      if (button?.dataset.action && !this.busy) this.act(button.dataset.action)
     })
     events.listen(document, 'keydown', this.keydown)
     if (!CSS.supports('selector(::-webkit-scrollbar)')) {
@@ -71,6 +72,13 @@ export class MenuManager {
 
     // Capture trusted selections before the modal intercepts bubbling clicks.
     events.listen(document, 'click', async event => {
+      if (event.target.closest('[data-action=resume]') && event.isTrusted) {
+        try {
+          await audio.unlock(event, game.camera)
+        } catch (error) {
+          console.warn('Puzzle audio unavailable', error)
+        }
+      }
       if (!event.target.closest('button') || !audio.menuBuffers.size) return
       try {
         if (!audio.listener && await audio.unlock(event, game.camera)) audio.playMenu('music')
@@ -94,7 +102,8 @@ export class MenuManager {
   keydown = event => {
     if (this.dialog.open || this.busy || this.page === 'playing' || event.ctrlKey || event.altKey || event.metaKey) return
     if (this.game.session && event.key === 'Escape') {
-      if (event.repeat) return
+      if (event.repeat || this.page === 'escaped') return
+      if (this.page === 'puzzle' || this.page === 'inventory') return this.act('resume')
       if (this.page === 'settings' || this.page === 'controls') this.show('pause')
       else if (this.page !== 'pause') this.game.session.screen(State.PAUSED, 'pause')
       return
@@ -153,14 +162,22 @@ export class MenuManager {
   act(action) {
     if (action === 'exit' || action === 'restart') return this.confirm(action)
     if (action === 'reset') return this.settings.change('reset')
-    if (action === 'resume') return this.game.session.input.request()
+    if (action === 'resume') {
+      this.game.session.closePuzzle()
+      return this.game.session.input.request()
+    }
+    if (action === 'finish') return this.transition().catch(this.game.fail)
     if (action === 'new') {
       if (this.refreshSave()) return this.confirm('new')
       return this.show('characters')
     }
     if (action === 'start') {
       const choice = this.picker.querySelector('input:checked')
-      if (choice) this.transition(newRun(choice.value)).catch(this.game.fail)
+      if (choice) {
+        const run = newRun(choice.value)
+        run.config = generate(Math.random, this.game.saves.read().run?.puzzles.config.fm)
+        this.transition(run).catch(this.game.fail)
+      }
       return
     }
     if (action === 'continue') {
@@ -205,7 +222,7 @@ export class MenuManager {
     if (!focus) return
     const target = page === 'home'
       ? this.buttons.find(button => button.dataset.action === previous) ?? this.buttons.find(button => !button.hidden)
-      : active.querySelector('h2') ?? active.querySelector('button')
+      : active.querySelector('#instrument, h2') ?? active.querySelector('button')
     target.focus({ preventScroll: true })
   }
 

@@ -1,9 +1,10 @@
+import { validPuzzles } from '../puzzles/Validation.js'
 import { characters } from '../config/characters.js'
 import { playerConfig } from '../config/playerConfig.js'
 import { roomId, doorId } from '../world/basement/Layout.js'
 
 export const saveKey = 'nejb.save.activeRun'
-const schemaVersion = 2
+const schemaVersion = 4
 export const autosaveInterval = 15
 
 export function newRun(characterId) {
@@ -27,8 +28,7 @@ export function validSave(data) {
   if (!player?.position || typeof player.crouching !== 'boolean') return false
   if (![player.position.x, player.position.y, player.position.z, player.yaw, player.pitch].every(Number.isFinite)) return false
   if (Math.abs(player.pitch) > playerConfig.pitchLimit) return false
-  if (!Array.isArray(data.inventory) || data.inventory.length !== 0) return false
-  return data.doors?.[doorId]?.locked === true
+  return validPuzzles(data.puzzles, data.inventory, data.doors?.[doorId])
 }
 
 export function snapshot(session) {
@@ -40,7 +40,8 @@ export function snapshot(session) {
     environment: run.environment, state: run.state,
     player: { position: { x, y, z }, yaw: player.yaw, pitch: player.pitch, crouching: player.physics.crouching },
     inventory: inventory.slots.filter(Boolean).map(item => item.id),
-    doors: { [room.door.target.id]: { locked: room.door.locked } },
+    puzzles: structuredClone(session.puzzles.state),
+    doors: { [doorId]: { locked: room.door.locked, angle: room.door.angle, targetAngle: room.door.targetAngle } },
   }
 }
 
@@ -62,6 +63,10 @@ export class SaveManager {
       if (run?.environment === 'player-testing-room') {
         return { message: 'Testing Room saves cannot be used in the basement. Choose New Game to start Chapter I.' }
       }
+      if (run?.version === 2 && run.environment === roomId) {
+        return { message: 'Phase 04 saves have no puzzle layouts. Choose New Game to start a puzzle run.' }
+      }
+      if (run?.version === 3) return { message: 'Phase 05 saves use the previous inventory. Choose New Game.' }
       if (validSave(run)) return { run }
     } catch {
       // Keep damaged or newer data intact until the player starts a new run.

@@ -7,6 +7,7 @@ export function disposeTree(root, released = new Set()) {
   }
 
   root.traverse(object => {
+    if (object.isReflector) release(object.getRenderTarget())
     if (object.isInstancedMesh) release(object)
     release(object.geometry)
     release(object.skeleton)

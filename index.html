@@ -6,6 +6,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/src/styles/main.css">
   <link rel="stylesheet" href="/src/styles/gameplay.css">
+  <link rel="stylesheet" href="/src/styles/puzzles.css">
   <title>No Escape, Just Beats</title>
   <script type="module" src="/src/main.js"></script>
 </head>
@@ -26,7 +27,7 @@
         <button data-action="exit" style="--i:5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H4v18h6M9 12h13m-5-5 5 5-5 5"/></svg>exit</button>
       </nav>
       <footer>
-        <span>v0.4.0 <b>/</b> Development build</span>
+        <span>v0.5.1 <b>/</b> Development build</span>
         <strong><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><path d="M5 12a7 7 0 0 1 7-7m7 7a7 7 0 0 1-7 7"/></svg>Mr. X Records</strong>
       </footer>
     </div>
@@ -127,20 +128,22 @@
         <button data-action="leave">Save &amp; Main Menu</button>
       </nav>
     </section>
-    <section id="inspection" class="room-ui" hidden>
+    <section id="puzzle" class="room-ui" hidden>
       <article>
-        <small>Inspection</small>
-        <h2 tabindex="-1"></h2>
-        <p></p>
+        <div id="instrument" tabindex="-1"></div>
         <button data-action="resume">Close</button>
       </article>
+    </section>
+    <section id="escaped" class="interlude" hidden>
+      <h2 tabindex="-1">Basement escaped</h2>
+      <button data-action="finish">Return to Main Menu</button>
+      <button data-action="restart">Restart</button>
     </section>
     <section id="inventory" class="room-ui" hidden>
       <article>
         <h2 tabindex="-1">Inventory</h2>
         <ol id="slots"></ol>
-        <h3>Discovered clues</h3>
-        <p>No clues yet.</p>
+
         <button data-action="resume">Close</button>
       </article>
     </section>
@@ -161,14 +164,8 @@
   </dialog>
   <p id="game-error" role="alert" hidden></p>
   <div id="hud" hidden>
-    <div id="room-intro">
-      <strong>CHAPTER I — THE BASEMENT</strong>
-      <span>WASD Move · Shift Sprint · C Crouch</span>
-      <span>E Use · Right click Inspect · Tab Inventory · P Pause · Esc Release mouse</span>
-    </div>
     <div id="crosshair"></div>
     <div id="prompt" hidden></div>
-    <div id="pickup" role="status" hidden></div>
   </div>
   <div id="counter" hidden></div>
   <div id="save-notice" role="status" hidden></div>

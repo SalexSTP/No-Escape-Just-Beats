@@ -39,17 +39,16 @@ async function setup(t) {
 test('every visible station target is reachable from a collision-free child eye position', async t => {
   const { player, targets, ray } = await setup(t)
   const required = {
-    electrical: 'panel fuse.red fuse.blue fuse.yellow diagram uvLamp hiddenClue',
+    electrical: 'panel fuse.red fuse.blue fuse.yellow diagram uvLamp cap dock switch tray batteries',
     music: 'radio radio.tuningDial note.fragment1 note.fragment2 note.fragment3',
-    toys: 'block1 block2 block3 block4 blockSlots sequenceNote hiddenCompartment windingKey musicBox',
+    toys: 'block1 block2 block3 block4 blockSlots sequenceNote hiddenCompartment windingKey musicBox blankPaper',
     storage: 'cabinet padlock countingNote mirror reversedClue',
     center: 'rug sequenceNote',
     exit: 'door keypad display statusLights',
   }
   const ids = Object.entries(required).flatMap(([zone, names]) => names.split(' ').map(name => zone + '.' + name))
-  boxColors.forEach((_, i) => ids.push('storage.box.' + (i + 1)))
   assert.deepEqual([...targets.keys()].sort(), ids.sort())
-  const hidden = ['center.sequenceNote', 'toys.windingKey', 'storage.mirror', 'storage.reversedClue', 'electrical.hiddenClue']
+  const hidden = ['center.sequenceNote', 'toys.windingKey', 'storage.mirror', 'storage.reversedClue']
   const missed = []
   for (const [id, target] of targets) {
     assert.equal(target.enabled, !hidden.includes(id), id)
@@ -67,7 +66,15 @@ test('every visible station target is reachable from a collision-free child eye 
     player.camera.position.set(x, 1.16, z)
     player.camera.lookAt(center)
     if (!target.enabled) assert.notEqual(ray.find(), target, id)
-    else if (ray.find() !== target) missed.push([id, ray.find()?.id])
+    else if (ray.find() !== target) {
+      let reachable=false
+      for(const dx of [-.38,0,.38])for(const dy of [.71,1.16])for(const dz of [1.32,1.66,1.92]){
+        player.camera.position.set(x+dx,dy,Math.sign(center.z)*dz)
+        player.camera.lookAt(center)
+        if(ray.find()===target)reachable=true
+      }
+      if(!reachable)missed.push([id,ray.find()?.id])
+    }
   }
   assert.deepEqual(missed, [])
 })

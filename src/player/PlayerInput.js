@@ -43,16 +43,12 @@ export class PlayerInput {
       }
     })
     events.listen(document, 'click', event => {
-      if (this.active && event.target === canvas && event.button === 0) session.perform('use')
+      if (this.active && event.target === canvas && event.button === 0) session.useHeld()
     })
     events.listen(document, 'contextmenu', event => {
       if (!this.active) return
       if (event.cancelable) event.preventDefault()
-      session.perform('inspect')
     })
-    events.listen(document, 'wheel', event => {
-      if (this.active && session.perform('adjust', Math.sign(event.deltaY)) && event.cancelable) event.preventDefault()
-    }, { passive: false })
   }
 
   get active() {
@@ -95,7 +91,6 @@ export class PlayerInput {
     if (code === 'KeyP' || code === 'Escape') this.session.pause()
     if (code === 'Tab') this.session.screen(State.INVENTORY, 'inventory')
     if (code === 'KeyE') this.session.perform('use')
-    if (code === 'Space') this.session.perform('special')
   }
 
   release() {

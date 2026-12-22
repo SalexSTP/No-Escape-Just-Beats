@@ -61,6 +61,7 @@ export class Game {
       render: () => {
         const view = this.session ?? this
         this.renderer.render(view.scene, view.camera)
+        this.session?.held.render(this.renderer.webgl)
       },
       onError: this.fail,
     })

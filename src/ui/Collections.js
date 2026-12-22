@@ -1,10 +1,10 @@
 import { readData, saveData } from '../utils/storage.js'
 
 const controls = [
-  ['W A S D', 'Move'], ['Mouse', 'Look around'], ['E', 'Interact'],
-  ['Left Mouse Button', 'Use / Select'], ['Right Mouse Button', 'Inspect'],
-  ['Shift', 'Sprint'], ['C', 'Hold to crouch'], ['Space', 'Special actions (planned)'],
-  ['Tab', 'Open inventory'], ['Mouse Wheel', 'Adjust mechanisms (planned)'],
+  ['W A S D', 'Move'], ['Mouse', 'Look around'], ['E', 'Interact / apply equipped item'],
+  ['Left Mouse Button', 'Flashlight switch'],
+  ['Shift', 'Sprint'], ['C', 'Hold to crouch'],
+  ['Tab', 'Inventory'], ['Click / Drag', 'Rotate paper / move parts'], ['Mouse Wheel', 'Adjust lock or mirror'],
   ['P', 'Pause'], ['Esc', 'Release mouse / Pause'],
 ]
 

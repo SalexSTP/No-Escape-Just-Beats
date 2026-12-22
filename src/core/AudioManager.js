@@ -22,6 +22,51 @@ export class AudioManager {
     source.start()
   }
 
+  // Short original oscillator cues share the existing mixer and autoplay policy.
+  cue(name) {
+    const context = this.listener?.context
+    if (context?.state !== 'running' || this.muted) return
+    const notes = { alarm: [640,420,640,420,640,420], error: [165, 110], tick: [740], solved: [523, 784], radio: [392, 523, 659], box: [659, 784, 988, 784, 1047] }
+    for (const [i, hz] of notes[name].entries()) {
+      const source = context.createOscillator()
+      const gain = context.createGain()
+      const time = context.currentTime + i * 0.125
+      source.frequency.value = hz
+      gain.gain.setValueAtTime(0, time)
+      gain.gain.linearRampToValueAtTime(0.065, time + 0.006)
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + (name === 'tick' ? 0.042 : 0.23))
+      source.connect(gain).connect(this.channels.effects)
+      source.onended = () => {
+        source.disconnect()
+        gain.disconnect()
+      }
+      source.start(time)
+      source.stop(time + 0.25)
+    }
+  }
+
+  staticLevel(level) {
+    const context = this.listener?.context
+    if (!level || !context || this.muted) {
+      this.noise?.stop()
+      this.noise = this.noiseGain = null
+      return
+    }
+    if (!this.noise) {
+      const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate)
+      const samples = buffer.getChannelData(0)
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random()*2 - 1
+      const source = this.noise = context.createBufferSource()
+      const gain = this.noiseGain = context.createGain()
+      source.buffer = buffer
+      source.loop = true
+      source.connect(gain).connect(this.channels.effects)
+      source.onended = () => { source.disconnect(); gain.disconnect() }
+      source.start()
+    }
+    this.noiseGain.gain.setTargetAtTime(level*0.024, context.currentTime, 0.02)
+  }
+
   stopMenu() {
     for (const source of this.sources) source.stop()
     this.sources.clear()
@@ -73,6 +118,7 @@ export class AudioManager {
   }
 
   dispose() {
+    this.staticLevel(0)
     this.stopMenu()
     this.menuBuffers.clear()
     for (const gain of Object.values(this.channels)) gain.disconnect()

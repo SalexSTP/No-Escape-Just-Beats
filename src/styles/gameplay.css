@@ -16,18 +16,14 @@ body:has(#hud:not([hidden])) canvas {
   box-shadow: 0 0 3px 1px #0008;
 }
 .aimed #crosshair { background: var(--gold); width: 8px; height: 8px }
-#room-intro, #prompt, #pickup {
+#prompt {
   position: absolute;
   background: #101015dc;
   padding: .6em 1em;
   font-size: .9rem;
 }
-#room-intro { left: 3vw; bottom: 5vh; border-left: 3px solid var(--gold); max-width: 90vw }
-#room-intro strong { font: italic 800 1.5rem var(--display); text-transform: uppercase; color: var(--gold) }
-#room-intro span { display: block }
-#pickup, #prompt { left: 50%; transform: translateX(-50%); font-weight: bold; color: var(--gold) }
+#prompt { left: 50%; transform: translateX(-50%); font-weight: bold; color: var(--gold) }
 #prompt { top: calc(50% + 24px) }
-#pickup { top: 12% }
 #menu #pause { display: grid; align-content: safe center; background: #08080ca3 }
 #pause nav { margin-top: 2rem; margin-bottom: 0 }
 #lock-error { max-width: 28em }
@@ -51,5 +47,4 @@ body:has(#hud:not([hidden])) canvas {
 .leave { font-size: 1.05rem }
 #slots { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; padding: 0; list-style: none }
 #slots li { background: #ffffff09; border: 1px solid var(--rule); padding: 1rem; min-height: 5rem; font-size: .95rem; color: var(--muted) }
-#slots strong { display: block; color: white; margin-bottom: .35em }
 #inventory article { width: 36rem }

@@ -39,7 +39,7 @@ export class InteractionManager {
       }
       if (!visible) continue
       if (!target?.enabled || hit.distance > target.radius) return null
-      if (target.accessible && !target.accessible()) return null
+      if (target.accessible && !target.accessible(hit)) return null
       return target
     }
     return null

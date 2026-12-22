@@ -23,14 +23,17 @@ export function toys(south, k) {
     const block = group(shelf, [x - 0.858, 0.927, 0.068], [0, Math.sin(i + 1) * 0.19, 0])
     box(block, [0.192, 0.192, 0.192], [0, 0, 0], colors[i], 0.015)
     label(block, 0.138, 0.138, [0, 0, 0.097], ['▲','●','◆','■'][i], '#ffeac2', '#342520')
-    contact(shelf, 0.383, 0.36, [x - 0.858, 0.832, 0.068])
+    contact(shelf, 0.383, 0.36, [x - 0.858, 0.832, 0.068]).name = 'blockShadow' + i
     register(block, 'toys.block' + (i + 1), 'Wooden toy block', 'A painted block with a geometric symbol stamped into the wood.', 'block')
   }
+  const blank = box(shelf,[0.20,0.003,0.14],[0.362,0.124,0.205],k.material('paper',0xf3ebcd))
+  register(blank,'toys.blankPaper','Paper','','item')
   const drawer = group(shelf, [0.57, 0.615, 0.22])
   register(drawer, 'toys.hiddenCompartment', 'Recessed drawer', 'A fine seam follows the wood grain. The drawer will not budge.', 'compartment')
   box(drawer, [0.823, 0.289, 0.049], [0, 0, 0.038], walnut, 0.006)
   box(drawer, [0.76, 0.242, 0.012], [0, 0, 0.066], oak, 0.003)
   for (const x of [0.178, 0.976]) box(shelf, [0.05, 0.3, 0.418], [x, 0.624, -0.012], walnut)
+  box(drawer, [0.747, 0.023, 0.29], [0, -0.124, -0.112], walnut, 0.004)
   const key = group(drawer, [0, -0.111, -0.169])
   ring(key, 0.042, 0.009, [0, 0, 0], brass, flat)
   cylinder(key, 0.012, 0.096, [0.089, 0, 0], brass, sideways)
@@ -47,7 +50,7 @@ export function toys(south, k) {
   box(lid, [0.391, 0.009, 0.256], [0, 0.078, 0.16], walnut, 0.004)
   const socket = group(musicBox, [0, 0.086, 0.161])
   socket.name = 'winder'
-  cylinder(socket, 0.034, 0.024, [0, 0, 0], brass, front)
+  cylinder(socket, 0.042, 0.024, [0, 0, 0], brass, front)
   box(socket, [0.025, 0.025, 0.003], [0, 0, 0.013], black)
   label(musicBox, 0.336, 0.052, [0, 0.16, 0.161], 'MY FIRST REMIX.', '#c49856')
   const note = label(south, 0.29, 0.334, [1.708, 1.326, 0.004], 'TOY SHELF\n──────\nPut them back\nwhen done!', '#f9e589', '#342a20', [0, 0, -0.105])

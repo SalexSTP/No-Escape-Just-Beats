@@ -82,6 +82,7 @@ export function createKit(world, interactions, inspect) {
     mat.depthWrite = false
     const shadow = plane(parent, w, d, pos, mat, rot)
     shadow.raycast = () => {}
+    return shadow
   }
   // Furniture is built in station-local coordinates. Only the large solids need physics.
   function collider(parent, size, pos, surface) {
@@ -97,7 +98,7 @@ export function createKit(world, interactions, inspect) {
     return box(parent, size, pos, mat, bevel)
   }
   function register(root, id, name, description, type = 'prop', accessible = true) {
-    const show = () => inspect({ name, description })
+    const show = inspect && (() => inspect({ name, description }))
     root.name = 'basement.' + id
     return interactions.register(root, {
       id: root.name, name, description, type, puzzle: id.split('.')[0],

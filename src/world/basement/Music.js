@@ -32,24 +32,47 @@ export function music(north, k) {
   cylinder(dial, 0.068, 0.059, [0, 0, 0], iron, front)
   cylinder(dial, 0.058, 0.015, [0, 0, 0.033], steel, front)
   box(dial, [0.005, 0.031, 0.004], [0, 0.039, 0.041], black)
-  for (const x of [0.04, 0.102]) cylinder(radio, 0.026, 0.04, [x, 0.156, 0.133], black, front)
   label(radio, 0.294, 0.042, [0.156, 0.057, 0.118], "PROPERTY OF THE WORLD'S NEXT BIGGEST DJ.", '#f7be44')
   const antenna = group(radio, [-0.283, 0.354, -0.06], [0, 0, 0.4])
   cylinder(antenna, 0.007, 0.767, [0, 0.382, 0], steel, null, 0.003)
   oval(antenna, [0.009, 0.011, 0.009], [0, 0.764, 0], black)
-  // Separate jagged edges and pivots for the later assembly view.
+  // Adjacent strips share the same tear profile. UVs follow the paper through rotations.
+  const tear = (edge, j) => edge === 0 || edge === 3 ? 0 : Math.sin(j * 7.9 + edge) * 0.006
+  const lines = ['My music', 'deserves its', 'own station.']
   for (let i = 0; i < 3; i++) {
     const shape = new T.Shape()
-    shape.moveTo(-0.079, -0.083)
-    shape.lineTo(0.079, -0.083)
-    for (let j = 0; j < 11; j++) shape.lineTo(0.075 + Math.cos(j * 5 + i) * 0.008, j * 0.016 - 0.072)
-    shape.lineTo(-0.079, 0.088)
-    shape.closePath()
-    const scrap = group(desk, [-0.484 + 0.219 * i, 0.004, 0.26], [-halfPi, 0, [0.1, -0.14, 0.09][i]])
-    mesh(scrap, new T.ShapeGeometry(shape), material('paper', 0xffefc9), [0, 0, 0])
-    for (let j = -2; j < 3; j++) box(scrap, [0.102, 0.002, 0.001], [0, j * 0.012, 0.001], iron)
-    cylinder(scrap, 0.008, 0.002, [0.024 * (i - 1), 0.006, 0.002], black, front)
-    register(scrap, 'music.note.fragment' + (i + 1), 'Torn paper', 'A torn strip of sheet music. The ragged edges look like they could fit together.', 'fragment')
+    for (let j = 0; j <= 24; j++) {
+      const x = -0.08 + tear(i, j), y = j * 0.007 - 0.084
+      if (j) shape.lineTo(x, y)
+      else shape.moveTo(x, y)
+    }
+    for (let j = 24; j >= 0; j--) shape.lineTo(0.08 + tear(i + 1, j), j * 0.007 - 0.084)
+    const geo = new T.ShapeGeometry(shape)
+    const { position, uv } = geo.attributes
+    for (let j = 0; j < position.count; j++) {
+      uv.setXY(j, position.getX(j) / 0.176 + 0.5, position.getY(j) / 0.168 + 0.5)
+    }
+    const ink = k.ink('scrap' + i, 384, 368, (ctx, w, h, random) => {
+      ctx.fillStyle = '#edd7aa'
+      ctx.fillRect(0, 0, w, h)
+      ctx.fillStyle = '#62390e1a'
+      for (let j = 0; j < 14000; j++) ctx.fillRect(random()*w, random()*h, 1, 3)
+      ctx.fillStyle = '#37291c'
+      ctx.font = 'italic bold 51px Georgia'
+      ctx.textAlign = 'center'
+      ctx.fillText(lines[i], w/2, 114, 298)
+      for (let j = 0; j < 5; j++) ctx.fillRect(0, 181 + j*14, w, 2)
+      for (let j = 0; j < 3; j++) {
+        const y = 230 - (i+j)%4 * 14
+        ctx.beginPath()
+        ctx.ellipse(82+j*108,y,13,9,-0.5,0,Math.PI*2)
+        ctx.fill()
+        ctx.fillRect(91+j*108,y-54,4,54)
+      }
+    })
+    const scrap = group(desk, [-0.967 + i*0.194, 0.005, 0.279], flat)
+    mesh(scrap, geo, ink, [0,0,0])
+    register(scrap, 'music.note.fragment' + (i+1), 'Torn paper', '', 'fragment')
   }
   contact(desk, 0.21, 0.183, [-0.879, 0.002, 0.066])
   contact(desk, 1.12, 0.69, [0.566, 0.002, -0.125])

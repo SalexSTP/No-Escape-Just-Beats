@@ -1,0 +1,75 @@
+#menu #puzzle, #menu #puzzle article {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  overflow: hidden;
+  animation: none;
+}
+#instrument { position: absolute; inset: 0; touch-action: none; user-select: none }
+#instrument:focus { outline: none }
+#puzzle [data-action=resume] {
+  position: absolute;
+  bottom: 4%;
+  right: 4%;
+  padding: .4em 1em;
+  color: white;
+  background: #181619b8;
+}
+#puzzle [data-action=resume]:hover { color: var(--gold) }
+#slots li { padding: 0 }
+#slots button {
+  width: 100%;
+  padding: 1em .3em;
+  background: transparent;
+  color: white;
+  font-size: 1.15rem;
+}
+#slots button:hover { background: #ffffff0f }
+#slots button[aria-pressed=true] { outline: 2px solid var(--gold); color: var(--gold) }
+.item-icon {
+  display: block;
+  position: relative;
+  width: 3em;
+  height: .85em;
+  background: linear-gradient(#999,#272932,#696665);
+  margin: .8em auto;
+  transform: rotate(-18deg);
+  border-radius: .2em;
+  filter: drop-shadow(0 3px 3px #0008);
+}
+.item-icon.lamp { border-right: .25em solid #926bd1 }
+.item-icon.lamp::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: -.2em;
+  width: .9em;
+  height: 1.25em;
+  background: linear-gradient(#686976,#272932,#494952);
+  border-radius: .15em;
+}
+.item-icon.batteries {
+  width: 2.2em;
+  height: .68em;
+  top: -.42em;
+  border-radius: .08em;
+  background: linear-gradient(#af8034,#fed796,#905b1a) left / 28% 100% no-repeat,
+    linear-gradient(#666674,#1f1f22,#51525c);
+}
+.item-icon.batteries::after { content: ''; position: absolute; inset: 0; top: .85em; height: 100%; background: inherit }
+.item-icon.paper { background: linear-gradient(130deg,#fff1ce,#dbc399); height: 1.75em; width: 2.5em; border-radius: 0 }
+.item-icon.key { width: 2em; height: .36em; background: #dbb26b }
+.item-icon.key::before {
+  content: '';
+  position: absolute;
+  left: -.94em;
+  top: -.4em;
+  width: .8em;
+  height: .8em;
+  border: .18em solid #dbb26b;
+  border-radius: 50%;
+}
