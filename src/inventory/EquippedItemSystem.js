@@ -38,9 +38,8 @@ export class EquippedItemSystem {
         this.grip.add(part)
         part.position.set(0,0,0)
         if (id === items.paper.id) part.rotation.set(0.94,-0.15,-0.22)
-        if (id === items.lamp.id) part.rotation.set(0.26,1.77,0)
         if (id === items.key.id) part.rotation.set(1.43,0,-0.86)
-        if (id === items.batteries.id) part.rotation.set(1.21,-0.2,0.2)
+        if (id === items.batteries.id) part.rotation.set(1.15,-0.2,0.24)
       }
       world.sync()
     }

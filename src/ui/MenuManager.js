@@ -175,7 +175,9 @@ export class MenuManager {
       const choice = this.picker.querySelector('input:checked')
       if (choice) {
         const run = newRun(choice.value)
-        run.config = generate(Math.random, this.game.saves.read().run?.puzzles.config.fm)
+        const previous = this.game.saves.read().run?.puzzles.config
+        const order = this.lastOrder ?? previous?.order ?? this.game.saves.completedOrder()
+        run.config = generate(Math.random, previous?.fm, previous?.boxes.length, order)
         this.transition(run).catch(this.game.fail)
       }
       return
@@ -237,6 +239,7 @@ export class MenuManager {
     if (run) {
       try {
         this.game.loadRoom(run, saved)
+        this.lastOrder = run.config.order
       } catch (error) {
         console.error('Room initialization failed', error)
         this.notify('Could not load the room. Your previous save was kept.')

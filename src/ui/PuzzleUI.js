@@ -52,31 +52,36 @@ export class PuzzleUI {
     }, { passive: false })
   }
 
-  open(id, root) {
+  open(mechanism, root) {
+    // Read-only surfaces reuse the original camera framing without its controls.
+    const id = mechanism || ({ 'basement.music.radio':4, 'basement.toys.musicBox':6,
+      'basement.storage.mirror':8 })[root.name] || 0
+    this.finishedFor = 0
     // Separate physical evidence can otherwise enter the frame on wide or tall screens.
     const worldView = this.session.world
-    this.evidence = ({ 1: worldView.fuseOrder, 4: worldView.sheet, 5: worldView.root('toys.sequenceNote'),
+    this.evidence = ({ 4: worldView.sheet, 5: worldView.root('toys.sequenceNote'),
       7: worldView.root('storage.countingNote') })[id]
     this.evidence?.layers.set(3)
-    this.id = id
+    this.id = mechanism
     this.rootObject = root
     const { world, game } = this.session
     const camera = this.camera = this.session.camera = this.session.camera.clone(false)
     const center = new Box3().setFromObject(root).getCenter(new Vector3())
     const pos = root.getWorldPosition(new Vector3())
+    if (id === 1) center.x += 0.245
     if (id === 3) center.copy(world.backing.getWorldPosition(new Vector3())).x -= 0.302
     if (id === 4) center.copy(pos).y += 0.22
     if (id === 5) { center.y += 0.36; center.x += 0.04 }
     if (id === 6) center.copy(pos).y += 0.165
     if (id === 8) center.copy(pos)
     const high = id === 3 || root === world.sheet || root === world.paper || root === world.root('center.sequenceNote')
-    const elevation = high ? 1 : id === 5 ? 0.62 : id === 6 ? 0.48 : 0.04
+    const elevation = id === 8 ? 0 : high ? 1 : id === 5 ? 0.62 : id === 6 ? 0.48 : 0.04
     const direction = new Vector3(0, elevation, (pos.z > 0 && !high ? -1 : 1) * (high ? 0.17 : 1)).normalize()
     const size = new Box3().setFromObject(root).getSize(new Vector3())
     const [width, height, depth] = ({
-      1: [0.9,0.93,0.15], 3: [1.23,0.43,0], 4: [0.79,0.56,0.16],
+      1: [1.52,0.95,0.15], 3: [1.23,0.43,0], 4: [0.79,0.56,0.16],
       5: [1.21,0.63,0.14], 6: [0.59,0.56,0.19], 7: [0.26,0.29,0.05],
-      8: [0.34,0.38,0.02], 10: [0.33,0.55,0.05],
+      8: [0.455,0.36,0.08], 10: [0.33,0.55,0.05],
     })[id] ?? [size.x*1.28, (high ? size.z : size.y)*1.3, 0.01]
     this.distance = Math.max(0.24, Math.max(height, width / camera.aspect) * 0.92 + depth)
     this.span = { width, height, depth }
@@ -89,6 +94,7 @@ export class PuzzleUI {
     this.rotation = camera.quaternion.clone()
     this.time = game.settings.values.reduced ? 1 : 0
     this.selected = null
+    this.motion = null
     this.update(0)
   }
 
@@ -99,7 +105,7 @@ export class PuzzleUI {
   }
 
   part(e) {
-    if (!controls[this.id] || this.time < 1) return
+    if (!controls[this.id] || this.p.solved(this.id) || this.time < 1) return
     this.aim(e)
     const hit = this.ray.intersectObjects(this.session.scene.children, true).find(({object}) => {
       if (!object.isMesh) return false
@@ -118,15 +124,18 @@ export class PuzzleUI {
   }
 
   down(e) {
-    if (e.button !== 0 || !e.isPrimary || this.drag || this.p.solved(this.id)) return
+    if (!this.rootObject || this.motion?.swap || e.button !== 0 || !e.isPrimary || this.drag || this.p.solved(this.id)) return
     const part = this.part(e)
-    if (!part) return
+    if (!part) {
+      if (this.selected !== null) this.select(null)
+      return
+    }
     const piece = this.session.world.scraps.indexOf(part)
     if (piece >= 0 && this.p.state.paper[piece].snapped) return
     const pivot = part.getWorldPosition(new Vector3()).project(this.camera)
     const x = (pivot.x+1)*innerWidth/2, y = (1-pivot.y)*innerHeight/2
     const origin = this.aim(e).intersectPlane(table, new Vector3())
-    this.drag = { pointer:e.pointerId, x, y, lastX:e.clientX, lastY:e.clientY, part, piece,
+    this.drag = { pointer:e.pointerId, x, y, downX:e.clientX, downY:e.clientY, lastX:e.clientX, lastY:e.clientY, part, piece,
       angle:Math.atan2(e.clientY-y, e.clientX-x), rest:0, origin, start:part.position.clone(), moved:false }
     this.root.focus({ preventScroll:true })
     this.root.setPointerCapture(e.pointerId)
@@ -144,7 +153,8 @@ export class PuzzleUI {
       const point = this.aim(e).intersectPlane(table, new Vector3())
       if (!point || !d.origin) return
       const offset = point.sub(d.origin)
-      d.moved ||= offset.length() > 0.009
+      d.moved ||= Math.hypot(e.clientX-d.downX,e.clientY-d.downY) >= 5
+      if (!d.moved) return
       d.part.position.set(MathUtils.clamp(d.start.x + offset.x,-1.03,0.02), 0.019,
         MathUtils.clamp(d.start.z + offset.z,0.207,0.3))
     } else if (this.id === 4 || this.id === 6) {
@@ -175,20 +185,90 @@ export class PuzzleUI {
   up(e) {
     const d = this.drag
     if (!d || d.pointer !== e.pointerId) return
+    if (d.piece >= 0) this.move(e)
     const drop = d.part.position.x - this.session.world.backing.position.x
     this.cancel()
     if (d.piece >= 0) {
-      if (!d.moved) this.p.paper(d.piece, 'rotate')
-      else this.p.paper(d.piece, 'place', Math.round(drop / 0.16) + 1)
+      if (!d.moved && this.part(e) === d.part) this.p.paper(d.piece, 'rotate')
+      else if (d.moved) this.p.paper(d.piece, 'place', Math.round(drop / 0.16) + 1)
       if (this.p.solved(3)) this.open(0, this.session.world.sheet)
     } else if (this.id === 10 && this.part(e) === d.part) this.key(d.part.name.slice(4))
     else if (this.id === 1 || this.id === 5) {
       const first = this.slot(d.part), last = this.slot(this.part(e))
-      if (first < 0 || last < 0) return
-      if (first !== last) { this.p.swap(first,last); this.selected = null }
-      else if (this.selected !== null) { this.p.swap(this.selected,last); this.selected = null }
-      else this.selected = first
+      if (first < 0 || last < 0) return this.select(null)
+      if (first !== last) this.place(first,last)
+      else if (this.selected === null) this.select(first)
+      else if (this.selected === last) this.select(null)
+      else this.place(this.selected,last)
     }
+  }
+
+  // Animate in each socket's local frame. Both rows have parallel parent axes.
+  rowPart(index) {
+    const { fuses, toys } = this.p.state
+    return this.session.world.root(this.id === 1
+      ? 'electrical.fuse.' + fuses[index] : 'toys.block' + (toys[index]+1))
+  }
+
+  select(index) {
+    const base = this.motion?.base ?? new Map()
+    if (index !== null) {
+      const part = this.rowPart(index)
+      if (!base.has(part)) base.set(part,part.position.clone())
+    }
+    this.selected = index
+    const start = new Map([...base.keys()].map(part => [part,part.position.clone()]))
+    this.motion = { base, start, time:0 }
+    this.animateRow(0)
+  }
+
+  place(first,last) {
+    this.select(first)
+    const m = this.motion
+    const other = this.rowPart(last)
+    if (!m.base.has(other)) m.base.set(other,other.position.clone())
+    m.start.set(other,other.position.clone())
+    m.swap = [first,last]
+    this.animateRow(0)
+  }
+
+  animateRow(dt) {
+    const m = this.motion
+    if (!m) return
+    const fuse = this.id === 1
+    const selected = this.selected === null ? null : this.rowPart(this.selected)
+    const reduced = this.session.game.settings.values.reduced
+    m.time = reduced ? 1 : Math.min(1,m.time + dt / (m.swap ? 0.34 : 0.14))
+    const t = MathUtils.smoothstep(m.time,0,1)
+    for (const [part,base] of m.base) {
+      const lifted = part === selected
+      const end = base.clone()
+      if (lifted) end.add(fuse ? new Vector3(0,0.032,0.079) : new Vector3(0,0.073,0))
+      part.position.lerpVectors(m.start.get(part),end,t)
+      if (m.swap) {
+        const [from,to] = m.swap
+        const direction = lifted ? 1 : part === this.rowPart(to) ? -1 : 0
+        if (!direction) continue
+        const travel = MathUtils.smoothstep(t,0.25,0.75)
+        const arc = MathUtils.smoothstep(t,0,0.25) - MathUtils.smoothstep(t,0.75,1)
+        part.position.lerpVectors(m.start.get(part),base,MathUtils.smoothstep(t,0,0.25))
+        part.position.x += direction * (to-from) * (fuse ? 0.205 : 0.265) * travel
+        // Clear all intervening pieces, including nonadjacent swaps.
+        part.position[fuse ? 'z' : 'y'] += arc * (fuse ? (lifted ? 0.22 : 0.105) : (lifted ? 0.24 : 0.215))
+        if (!fuse) part.position.z += direction * arc * 0.15
+      }
+    }
+    this.session.room.key.shadow.needsUpdate = true
+    if (m.time < 1) return
+    if (m.swap) {
+      this.resetRow()
+      this.p.swap(...m.swap)
+    } else if (!selected) this.motion = null
+  }
+
+  resetRow() {
+    this.motion?.base.forEach((base,part) => part.position.copy(base))
+    this.motion = this.selected = null
   }
 
   key(key) {
@@ -214,10 +294,10 @@ export class PuzzleUI {
   }
 
   update(dt) {
+    if (this.motion?.time < 1) this.animateRow(dt)
     this.time = Math.min(1, this.time + dt*6)
     const t = this.time*this.time*(3-2*this.time)
     const { camera, span, session } = this
-    if (this.id === 8) session.world.reflect(camera, t)
     const fov = MathUtils.radToDeg(2*Math.atan(Math.max(span.height,span.width/camera.aspect)/(2*(this.distance-span.depth))))
     camera.fov = MathUtils.lerp(this.initialFov, fov, t)
     camera.updateProjectionMatrix()
@@ -225,10 +305,21 @@ export class PuzzleUI {
     camera.quaternion.slerpQuaternions(this.from,this.rotation,t)
     camera.updateMatrixWorld()
     this.p.advance(dt)
+    // The last paper placement switches to the sheet while puzzle 3 is still open.
+    const current = this.p.current
+    if (!current || !this.p.solved(current)) return
+    if (this.drag) this.cancel()
+    this.finishedFor += dt
+    const delay = [3,4,6,8].includes(current) ? 1.6 : 0.8
+    if (this.finishedFor < delay || document.hidden || !document.hasFocus()) return
+    // The key cabinet can wait for the player to step out of the door's path.
+    if (current !== 5 && session.world.motion.get(current) < 1) return
+    session.game.menu.act('resume')
   }
 
   close() {
     this.cancel()
+    this.resetRow()
     this.entry = ''
     this.id = this.rootObject = null
     this.session.player.camera.aspect = this.camera.aspect

@@ -13,7 +13,7 @@ export function createBasement(scene, world, interactions, inspect, config) {
   const liftCorner = rug(scene, k)
   electrical(north, k)
   music(north, k)
-  toys(south, k)
+  const keyCabinet = toys(south, k)
   storage(scene, south, k, config?.boxes, config?.placements)
   const flood = k.group(scene)
   flood.name = 'basement.flood'
@@ -21,7 +21,7 @@ export function createBasement(scene, world, interactions, inspect, config) {
   batchDetails(scene, interactions)
   scene.updateMatrixWorld(true)
   return {
-    door, liftCorner, flood, key, kit: k,
+    door, liftCorner, flood, key, keyCabinet, kit: k,
     setShadowSize(size) {
       if (key.shadow.mapSize.x === size) return
       key.shadow.mapSize.setScalar(size)

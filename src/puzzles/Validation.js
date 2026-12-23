@@ -30,7 +30,7 @@ export function validPuzzles(s, inventory, door) {
   if (s.equipped !== null && !inventory.includes(s.equipped)) return false
   if (has('batteries') && s.installed || has('paper') && s.placed || has('key') && s.inserted) return false
   if ((has('key') || s.inserted) && !done(5) || s.power && (!done(1) || !s.installed)) return false
-  if (s.power && (has('lamp') ? s.equipped !== items.lamp.id : s.placed && !done(2))) return false
+  if (s.power && s.placed && !done(2)) return false
   if (done(2) && (!s.placed || !s.installed) || done(6) && !s.inserted) return false
   for (const puzzle of puzzles) if (done(puzzle.id) && !puzzle.requires.every(done)) return false
   const c = s.config

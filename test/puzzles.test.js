@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { generate, initialState, accessCode, countBoxes, items, same } from '../src/puzzles/Generation.js'
+import { generate, initialState, accessCode, sequenceText, countBoxes, items, same } from '../src/puzzles/Generation.js'
 import { validPuzzles } from '../src/puzzles/Validation.js'
 import { PuzzleManager } from '../src/puzzles/PuzzleManager.js'
 import { Inventory } from '../src/inventory/Inventory.js'
@@ -16,6 +16,36 @@ function check(p) {
   const ids = p.inventory.slots.filter(Boolean).map(item => item.id)
   assert.ok(validPuzzles(JSON.parse(JSON.stringify(p.state)), ids, door))
 }
+
+test('every rug order prints only symbols, validates its code and has 23 equally likely successors', () => {
+  const paths = (count, previous) => Array.from({length:count}, (_,i) =>
+    generate(() => (i + 0.5) / count, undefined, undefined, previous))
+  const all = paths(24)
+  const orders = new Set(all.map(c => c.order.join('')))
+  assert.equal(orders.size,24)
+  for (const config of all) {
+    const { order } = config
+    const key = order.join('')
+    assert.equal([...key].sort().join(''),'0123')
+    const expected = new Set(orders)
+    expected.delete(key)
+    assert.deepEqual(new Set(paths(23,order).map(c=>c.order.join(''))),expected)
+    assert.equal(order.join(''),key)
+    const printed = sequenceText(config).split(' ')
+    const symbols = ['⚡︎','♫','★','👁︎']
+    assert.deepEqual(printed,order.map(i=>symbols[i]))
+    for (const digits of [[0,2,5,9],[0,0,7,7],[0,0,0,0]]) {
+      const state = initialState({...config,digits})
+      state.solved = [1,2,3,4,5,6,7,8,9]
+      const p = new PuzzleManager(state,new Inventory())
+      const code = printed.map(symbol=>digits[symbols.indexOf(symbol)]).join('')
+      assert.ok(p.open(10))
+      assert.equal(p.submit('1111'),'DENIED')
+      assert.equal(p.submit(code),'Access granted')
+      assert.ok(p.solved(10))
+    }
+  }
+})
 
 test('1000 layouts can be solved from the recorded clues, including leading zeroes and repeats', () => {
   let seed = 59, zeros = 0, repeats = 0
@@ -39,10 +69,6 @@ test('1000 layouts can be solved from the recorded clues, including leading zero
       assert.ok(p.open(id))
       if (id === 1) arrange(p, s.fuses, c.fuses)
       if (id === 2) {
-        assert.ok(p.collect('lamp'))
-        assert.ok(!p.collect('lamp'))
-        p.equip(items.lamp.id)
-        p.consume('lamp')
         for(const [item,field] of [['batteries','installed'],['paper','placed']]){
           p.collect(item)
           assert.equal(p.consume(item,field),false)
@@ -100,7 +126,7 @@ test('prerequisites and incomplete entries block guesses. Threshold is one-shot 
   const s = initialState()
   const p = new PuzzleManager(s, new Inventory())
   assert.ok(!p.open(8))
-  assert.ok(!p.collect('key') && p.collect('lamp'))
+  assert.ok(!p.collect('key'))
   p.open(4)
   p.adjust(s.config.fm - s.radio)
   assert.equal(s.radio,s.config.fm)

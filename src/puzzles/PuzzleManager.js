@@ -44,7 +44,7 @@ export class PuzzleManager extends EventTarget {
   }
 
   open(id) {
-    if (this.current || !puzzles[id - 1] || (id === 8 && !this.ready(8))) return false
+    if (this.current || !puzzles[id - 1] || this.solved(id) || (id === 8 && !this.ready(8))) return false
     this.current = id
     this.emit('puzzle-opened')
     return true
@@ -59,7 +59,6 @@ export class PuzzleManager extends EventTarget {
 
   equip(id) {
     if (!this.inventory.slots.some(item => item?.id === id)) return
-    if (this.has('lamp')) this.state.power = false
     this.state.equipped = this.state.equipped === id ? null : id
     this.emit('change')
   }
@@ -69,7 +68,6 @@ export class PuzzleManager extends EventTarget {
     this.inventory.slots[this.inventory.slots.findIndex(slot => slot?.id === items[item].id)] = null
     this.state.equipped = null
     if (field) this.state[field] = true
-    if (item === 'lamp') this.state.power = false
     this.commit()
     return true
   }
@@ -78,7 +76,6 @@ export class PuzzleManager extends EventTarget {
     const s = this.state
     if ((item === 'key' && (!this.solved(5) || s.inserted)) || (item === 'paper' && s.placed) ||
       (item === 'batteries' && s.installed) || !this.inventory.add(items[item])) return false
-    if (item === 'lamp') s.power = false
     this.emit('item-collected', { item: items[item] })
     this.commit()
     return true
@@ -94,7 +91,7 @@ export class PuzzleManager extends EventTarget {
   // All solutions, including prerequisites, are checked here before emitting once.
   check() {
     const s = this.state, c = s.config, id = this.current
-    if (!this.solved(2) && s.power && s.placed && !this.has('lamp')) {
+    if (!this.solved(2) && s.power && s.placed) {
       s.solved.push(2)
       this.emit('puzzle-solved', { id: 2 })
     }
@@ -133,7 +130,7 @@ export class PuzzleManager extends EventTarget {
 
   paper(index, action, slot) {
     const piece = this.state.paper[index]
-    if (this.current !== 3 || !piece || piece.snapped) return false
+    if (this.current !== 3 || this.solved(3) || !piece || piece.snapped) return false
     if (action === 'rotate') piece.rotation = (piece.rotation + 1) % 4
     else if (action === 'place' && slot === index && !piece.rotation) piece.snapped = true
     else return false

@@ -58,19 +58,37 @@ export function storage(scene, south, k, cartons = boxColors, placements) {
   const pin = cylinder(root, 0.014, 0.015, [-0.355, 1.477, 0.41], iron, front)
   root.getObjectByName('leftLeaf').attach(note)
   root.getObjectByName('leftLeaf').attach(pin)
-  const mirror = group(root, [0.283, 1.288, 0.117])
-  register(mirror, 'storage.mirror', 'Inspection mirror', 'A small mirror on a swivel.', 'tool', false)
-  cylinder(mirror, 0.129, 0.017, [0, 0, 0], material('glass', 0xabc4cc), front)
-  ring(mirror, 0.131, 0.011, [0, 0, 0], steel)
-  cylinder(mirror, 0.016, 0.12, [0, -0.157, 0], iron)
-  const clue = box(root, [0.314, 0.255, 0.003], [-0.275, 1.279, -0.286], material('paper', 0xf0d4a0))
-  register(clue, 'storage.reversedClue', 'Reversed writing', 'A sheet on the back of the cabinet.', 'clue', false)
+  // The foot rests on the shelf. The yoke turns on the vertical spindle.
+  const stand = group(root,[0.05,1.0805,-0.103])
+  box(stand,[0.235,0.018,0.157],[0,0.009,0],iron,0.008)
+  cylinder(stand,0.043,0.014,[0,0.025,0],steel)
+  cylinder(stand,0.018,0.031,[0,0.043,0],brass)
+  const mirror = group(stand,[0,0.1665,0])
+  register(mirror,'storage.mirror','Inspection mirror','','tool',false)
+  box(mirror,[0.374,0.012,0.027],[0,-0.113,0],steel,0.003)
+  const frame = group(mirror,[0,0,0],[-0.18,0,0])
+  frame.name = 'mirrorFrame'
+  box(frame,[0.34,0.192,0.014],[0,0,-0.008],iron,0.006)
+  box(frame,[0.327,0.179,0.003],[0,0,-0.0016],material('glass',0x83979f),0.001)
+  for (const sign of [-1,1]) {
+    box(frame,[0.337,0.008,0.009],[0,sign*0.093,0],steel,0.002)
+    box(frame,[0.008,0.18,0.009],[sign*0.166,0,0],steel,0.002)
+    box(mirror,[0.012,0.134,0.027],[sign*0.181,-0.047,0],steel,0.004)
+    cylinder(mirror,0.012,0.025,[sign*0.181,0,0],brass,[0,0,Math.PI/2])
+    cylinder(mirror,0.005,0.003,[sign*0.181,0,0.014],iron,front)
+    for (const y of [-0.093,0.093]) cylinder(frame,0.003,0.002,[sign*0.157,y,0.005],brass,front)
+  }
+  // The printed face is against the back of the front rail, facing into the cabinet.
+  box(root,[1.49,0.161,0.026],[0,1.406,0.23],walnut,0.003)
+  const clue = box(root,[0.18,0.076,0.002],[0,1.4,0.216],material('paper',0xecd5a2))
+  register(clue,'storage.reversedClue','Paper','','clue',false)
 
   const colors = { red: 0xc23427, yellow: 0xffbb27, blue: 0x276bb7 }
   const tape = material('cardboard', 0xd5b179)
   for (const [i, color] of cartons.entries()) {
     const slot = boxSlots[placements?.[i] ?? i]
     const carton = group(scene, slot, [0, slot[0] < 0 ? Math.PI / 2 : -Math.PI / 2, 0])
+    carton.name = 'carton.' + color
     const paper = material('cardboard', colors[color])
     k.solid(carton, [0.47, 0.375, 0.486], [0, 0.1875, 0], paper, 0.008)
     for (const x of [-0.117, 0.117]) box(carton, [0.23, 0.011, 0.481], [x, 0.379, 0], paper, 0.003)

@@ -35,7 +35,7 @@ async function setup(t, saved) {
   for (const item of Object.values(items)) {
     if (saved?.inventory.includes(item.id)) inventory.add(item)
   }
-  const session = { scene, puzzles, run: saved ?? newRun('girl'), player, inventory, room, interactions }
+  const session = { physics, scene, puzzles, run: saved ?? newRun('girl'), player, inventory, room, interactions }
   session.world = new PuzzleWorld(session, saved?.doors[doorId])
   puzzles.addEventListener('change', () => session.world.sync())
   t.after(() => {
@@ -73,7 +73,7 @@ test('basement save restores crouched pose and orientation with the exit still l
   assert.deepEqual(manager.read(), {})
   assert.ok(manager.write(snapshot(first)))
   const data = manager.read().run
-  assert.equal(data.version, 4)
+  assert.equal(data.version, 5)
   assert.equal(data.environment, 'basement')
   assert.equal(data.characterId, 'girl')
   assert.deepEqual(data.inventory, [])
@@ -126,7 +126,7 @@ test('reject corrupt and incompatible data, preserve a valid slot on write failu
     assert.equal(memory.getItem(saveKey), malformed)
   }
   assert.ok(manager.write(valid))
-  for (const bad of [{ version: 5 }, { environment: 'unknown' }, { state: 'completed' },
+  for (const bad of [{ version: 6 }, { environment: 'unknown' }, { state: 'completed' },
     { characterId: 'constructor' }, { inventory: ['demo-tape'] }, { doors: {} }, { doors: { [doorId]: { locked: false } } },
     { player: { ...valid.player, pitch: NaN } }]) {
     assert.equal(validSave({ ...valid, ...bad }), false)
@@ -154,6 +154,7 @@ test('stale sessions and completion cannot overwrite a different run or settings
   assert.equal(manager.clearCompleted(data.id), false)
   assert.deepEqual(manager.read().run, newer)
   assert.ok(manager.clearCompleted(newer.id))
+  assert.deepEqual(new SaveManager(() => memory).completedOrder(),newer.puzzles.config.order)
   assert.equal(memory.getItem(saveKey), null)
   assert.equal(memory.getItem('nejb.settings.v1'), 'prefs')
   assert.equal(memory.getItem('nejb.achievements.v1'), 'flags')
@@ -165,6 +166,37 @@ test('unlocked checkpoint restores physical props, inventory and the swung door 
   const s = p.state, c = s.config
   assert.equal(world.targets.get('storage.mirror').enabled, false)
   assert.equal(world.key.visible, false)
+  const mechanisms = [
+    'electrical.panel','electrical.fuse.red','electrical.fuse.blue','electrical.fuse.yellow',
+    'music.note.fragment1','music.note.fragment2','music.note.fragment3','music.radio','music.radio.tuningDial',
+    'toys.blockSlots','toys.block1','toys.block2','toys.block3','toys.block4','toys.musicBox','toys.socket',
+    'storage.padlock','storage.mirror','center.rug','exit.keypad','exit.display','exit.statusLights',
+  ]
+  for (const id of mechanisms) assert.equal(world.targets.get(id).enabled,id !== 'storage.mirror',id)
+  const checkCompleted = session => {
+    const w = session.world
+    for (const id of mechanisms) assert.equal(w.targets.get(id).enabled,false,id)
+    for (const id of ['electrical.diagram','electrical.switch','electrical.tray','toys.sequenceNote',
+      'storage.countingNote','center.sequenceNote','exit.door']) assert.ok(w.targets.get(id).enabled,id)
+    const views = []
+    session.openDevice = (id,root) => views.push([id,root])
+    for (const surface of [w.sheet,w.fm,w.star,w.reflection]) session.interactions.targets.get(surface).use()
+    assert.deepEqual(views, [w.sheet,w.root('music.radio'),w.root('toys.musicBox'),w.root('storage.mirror')].map(root=>[0,root]))
+  }
+  const wires = []
+  world.root('electrical.panel').traverse(part => {
+    if (part.geometry?.type === 'TubeGeometry') wires.push(part.material)
+  })
+  assert.equal(wires.length,6)
+  assert.ok(wires.every(material=>material === room.kit.black))
+  const aimFuse = session => {
+    const camera = session.player.camera
+    const center = session.world.root('electrical.fuse.red').getWorldPosition(camera.position.clone())
+    camera.position.copy(center).z += 0.6
+    camera.lookAt(center)
+    return session.interactions.find()?.id
+  }
+  assert.equal(aimFuse(first),'basement.electrical.fuse.red')
   for (let id = 1; id <= 10; id++) {
     assert.ok(p.open(id))
     if (id === 1 || id === 5) {
@@ -194,7 +226,13 @@ test('unlocked checkpoint restores physical props, inventory and the swung door 
     if (id === 10) p.submit(accessCode(c))
     assert.ok(p.solved(id))
     p.close()
+    assert.equal(p.open(id),false)
+    if (id === 1) assert.equal(aimFuse(first),undefined)
+    if ([5,6,7,9,10].includes(id)) world.pose(id,1)
+    if (id === 5) assert.ok(world.targets.get('toys.windingKey').enabled)
+    if (id === 7) assert.ok(world.targets.get('storage.mirror').enabled)
   }
+  checkCompleted(first)
   room.door.open()
   for (let i = 0; i < 60; i++) room.door.step(1 / 60, first.player.physics.collider)
   const memory = storage()
@@ -205,19 +243,29 @@ test('unlocked checkpoint restores physical props, inventory and the swung door 
   assert.deepEqual(restored.puzzles.state, s)
   assert.ok(restored.puzzles.state.installed && restored.puzzles.state.inserted)
   const view = restored.world
-  assert.equal(view.root('electrical.uvLamp').visible, true)
+  assert.equal(view.emitter.visible, true)
   assert.equal(view.ink.visible, true)
   assert.equal(view.sheet.visible, true)
   assert.equal(view.key.visible, false)
   assert.equal(view.insertedKey.visible, true)
   assert.ok(view.root('toys.musicBox').getObjectByName('lid').rotation.x < -1)
-  assert.equal(view.targets.get('storage.mirror').enabled, true)
+  checkCompleted(restored)
+  const note = view.orderText
+  const order = [...c.order]
+  restored.openDevice = (id,root) => {
+    assert.equal(id,0)
+    assert.equal(root,view.root('center.sequenceNote'))
+  }
+  for (let i=0;i<3;i++) view.targets.get('center.sequenceNote').use()
+  assert.equal(view.orderText,note)
+  assert.deepEqual(restored.puzzles.state.config.order,order)
+  assert.equal(aimFuse(restored),undefined)
   assert.equal(view.targets.get('center.sequenceNote').enabled, true)
   assert.equal(restored.room.door.locked, false)
   assert.equal(restored.room.door.angle, Math.PI / 2)
 })
 
-test('Continue keeps the only flashlight, switch state and manually selected item', async t => {
+test('Fixed lamp requires installed cells, fuses and manually placed paper', async t => {
   const { EquippedItemSystem } = await import('../src/inventory/EquippedItemSystem.js')
   function attach(session) {
     session.active = true
@@ -248,43 +296,26 @@ test('Continue keeps the only flashlight, switch state and manually selected ite
   p.open(1)
   p.state.config.fuses.forEach((v,i) => p.swap(i,p.state.fuses.indexOf(v)))
   p.close()
-  use('uvLamp')
-  p.equip(items.lamp.id)
+  use('switch')
   update()
-  p.toggle()
+  assert.ok(w.light.intensity > 0 && !p.solved(2))
+  p.collect('paper')
+  use('tray')
+  assert.ok(!p.state.placed)
+  p.equip(items.paper.id)
   update()
-  assert.ok(w.light.intensity > 0)
-  assert.equal(first.scene.getObjectByName(items.lamp.id),undefined)
+  use('tray')
+  update()
+  assert.ok(p.solved(2) && w.ink.visible)
+  assert.ok(!first.held.model)
   const saved = snapshot(first)
   assert.ok(validSave(saved))
   first.held.dispose()
-  const next = await setup(t, saved)
-  const refresh = attach(next)
-  const q = next.puzzles
-  assert.equal(next.held.model, next.world.root('electrical.uvLamp'))
-  assert.ok(q.state.power && next.world.light.intensity > 0)
-  q.collect('paper')
-  q.equip(items.paper.id)
-  refresh()
-  assert.equal(next.world.light.intensity,0)
-  next.world.targets.get('electrical.dock').use()
-  assert.ok(q.has('lamp') && q.has('paper'))
-  next.world.targets.get('electrical.tray').use()
-  refresh()
-  assert.ok(q.state.placed && !q.solved(2))
-  q.equip(items.lamp.id)
-  refresh()
-  q.toggle()
-  refresh()
-  assert.ok(!q.solved(2) && !next.world.ink.visible)
-  next.world.targets.get('electrical.dock').use()
-  refresh()
-  assert.ok(!next.held.model && !q.has('lamp') && !q.state.power)
+  const next = await setup(t,saved)
+  assert.ok(next.world.ink.visible && next.world.light.intensity > 0)
   next.world.targets.get('electrical.switch').use()
-  refresh()
-  assert.ok(q.solved(2) && next.world.ink.visible)
-  assert.equal(next.scene.getObjectsByProperty('name',items.lamp.id).length,1)
-  next.held.dispose()
+  assert.equal(next.world.light.intensity,0)
+  assert.ok(!next.world.ink.visible && next.puzzles.solved(2))
 })
 
 test('alarm latches before any puzzle is completed and survives device close and save', async t => {
@@ -336,4 +367,259 @@ test('cabinet face, rug center and all generated carton fronts are inert', async
     const front = interactions.ray.intersectObjects(interactions.scene.children,true)[0]
     assert.ok(Math.abs(front.point.x) > 2.85 && Math.abs(front.point.x) < 3)
   }
+})
+
+test('schema 4 retires portable UV equipment and keeps unrelated puzzle and item progress', async t => {
+  const first = await setup(t)
+  const p = first.puzzles
+  p.open(1)
+  p.state.config.fuses.forEach((v,i) => p.swap(i,p.state.fuses.indexOf(v)))
+  p.close()
+  p.collect('batteries')
+  p.equip(items.batteries.id)
+  p.consume('batteries','installed')
+  p.collect('paper')
+  p.toggle()
+  const saved = snapshot(first)
+  saved.version = 4
+  saved.puzzles.equipped = 'basement.electrical.uvLamp'
+  saved.inventory.push(saved.puzzles.equipped)
+  const memory = storage()
+  memory.setItem(saveKey,JSON.stringify(saved))
+  const saves = new SaveManager(()=>memory)
+  const {run} = saves.read()
+  assert.equal(run.version,5)
+  assert.deepEqual(run.inventory,[items.paper.id])
+  assert.equal(run.puzzles.equipped,null)
+  assert.ok(!run.puzzles.power && run.puzzles.installed)
+  assert.deepEqual(run.puzzles.solved,[1])
+  assert.deepEqual(run.puzzles.config,saved.puzzles.config)
+  assert.ok(saves.write(run))
+})
+
+test('row lifts are temporary, swaps commit on landing and the key stays on the cabinet floor', async t => {
+  const { PuzzleUI } = await import('../src/ui/PuzzleUI.js')
+  const session = await setup(t)
+  session.game = { settings: { values: { reduced:false } } }
+  const { puzzles:p, world:w } = session
+  const ui = Object.assign(Object.create(PuzzleUI.prototype), {session,p})
+  assert.deepEqual(w.fuseOrder.map(part=>part.name),p.state.config.fuses.map(color=>'diagram.'+color))
+  for (const id of [1,5]) {
+    ui.id = id
+    p.open(id)
+    const row = id === 1 ? p.state.fuses : p.state.toys
+    const original = [...row]
+    const part = ui.rowPart(0)
+    const rest = part.position.clone()
+    ui.select(0)
+    ui.animateRow(0.2)
+    assert.ok(part.position.y > rest.y)
+    if (id === 1) assert.ok(part.position.z > rest.z)
+    else assert.ok(Math.abs(part.position.y-rest.y-0.073)<1e-6)
+    ui.select(null)
+    ui.animateRow(0.2)
+    assert.ok(part.position.equals(rest))
+    ui.place(0,2)
+    ui.animateRow(0.17)
+    assert.deepEqual(row,original)
+    ui.animateRow(0.18)
+    assert.equal(row[2],original[0])
+    const target = id === 1 ? p.state.config.fuses : p.state.config.toys
+    session.game.settings.values.reduced = true
+    target.forEach((v,i)=>{ if (row[i] !== v) ui.place(i,row.indexOf(v)) })
+    assert.ok(p.solved(id))
+    session.game.settings.values.reduced = false
+    p.close()
+  }
+  const cabinet = w.root('toys.hiddenCompartment')
+  for (const progress of [0,0.2,0.5,0.95,1]) {
+    w.pose(5,progress)
+    const pos = cabinet.worldToLocal(w.key.getWorldPosition(cabinet.position.clone()))
+    assert.ok(Math.abs(pos.y-0.0372)<1e-6 && Math.abs(pos.z-0.158)<1e-6)
+    assert.equal(w.targets.get('toys.windingKey').enabled,progress===1)
+  }
+  session.scene.updateMatrixWorld(true)
+  session.player.camera.position.set(-2.49,1.16,1.73)
+  session.player.camera.lookAt(w.key.getWorldPosition(cabinet.position.clone()))
+  assert.equal(session.interactions.find()?.id,items.key.id)
+})
+
+test('100 generated rooms match physical carton colors, placement, collider counts and lock', async () => {
+  const { generate, countBoxes } = await import('../src/puzzles/Generation.js')
+  const { boxSlots } = await import('../src/world/basement/Layout.js')
+  const { createKit } = await import('../src/world/basement/BuildKit.js')
+  const { storage } = await import('../src/world/basement/Storage.js')
+  const physics = new PhysicsManager()
+  await physics.init()
+  let seed = 907, previous
+  const totals = new Set()
+  const palette = [0xc23427,0x276bb7,0xffbb27]
+  try {
+    for (let i=0; i<100; i++) {
+      const c = generate(()=> (seed = seed*16807%2147483647)/2147483647,undefined,previous)
+      const scene = new Scene()
+      const ray = new InteractionManager(scene)
+      const world = physics.fork()
+      try {
+        const kit = createKit(world.world,ray)
+        storage(scene,kit.group(scene),kit,c.boxes,c.placements)
+        const cartons = scene.children.filter(obj=>obj.name.startsWith('carton.'))
+        assert.notEqual(cartons.length,previous)
+        previous = cartons.length
+        totals.add(previous)
+        assert.equal(world.world.colliders.len(),1+cartons.length)
+        const counts = [0,0,0]
+        for (const [j,carton] of cartons.entries()) {
+          assert.ok(carton.visible && !ray.targets.has(carton))
+          assert.deepEqual(carton.position.toArray(),boxSlots[c.placements[j]])
+          const index = palette.indexOf(carton.children[0].material.color.getHex())
+          assert.ok(index>=0)
+          counts[index]++
+          for (const other of cartons.slice(0,j)) {
+            const delta = other.position.clone().sub(carton.position)
+            assert.ok(Math.abs(delta.x)>=0.486 || Math.abs(delta.z)>=0.47 || Math.abs(delta.y)>=0.39)
+          }
+        }
+        assert.ok(counts.every(n=>n>=1 && n<=4))
+        assert.deepEqual(counts,countBoxes(c.boxes))
+      } finally {
+        disposeTree(scene)
+        world.dispose()
+      }
+    }
+    assert.deepEqual([...totals].sort((a,b)=>a-b),[6,7,8,9,10])
+  } finally { physics.dispose() }
+})
+
+test('shelf blocks walking, sprint and crouch, hinge waits for clearance and blocks passage', async t => {
+  const { player, room, physics, world, interactions, scene } = await setup(t)
+  const { openTo, doorBody, leaf } = room.keyCabinet
+  const body = player.physics
+  const start = (x,z,low=false) => {
+    player.stop()
+    assert.ok(body.restore({x,y:0.01,z},low,bounds))
+    physics.step()
+  }
+  function move(...codes) {
+    const keys = new Set(codes)
+    for (let i=0;i<110;i++) {
+      player.fixedUpdate(1/60,keys)
+      physics.step()
+    }
+  }
+  for (const x of [-1.12,-1.96,-2.49,-2.78]) {
+    for (const mode of ['ShiftLeft','KeyC','']) {
+      start(x,0.6)
+      move('KeyS',mode)
+      assert.ok(body.feet.z < 2.17 && body.feet.z > 1.99,JSON.stringify(body.feet))
+    }
+  }
+  start(-2.51,2.01)
+  assert.equal(openTo(1,body.collider),false)
+  assert.equal(leaf.parent.rotation.y,0)
+  player.camera.position.set(-2.51,0.71,1.56)
+  player.camera.lookAt(world.key.getWorldPosition(player.camera.position.clone()))
+  assert.notEqual(interactions.find()?.id,items.key.id)
+  start(-1.35,1.86)
+  assert.ok(openTo(1,body.collider))
+  scene.updateMatrixWorld(true)
+  physics.step()
+  assert.ok(Math.abs(doorBody.translation().x-leaf.getWorldPosition(player.camera.position.clone()).x)<0.006)
+  move('KeyA','ShiftLeft')
+  assert.ok(body.feet.x > -2.02 && body.feet.x < -1.88)
+})
+
+test('one blank shelf paper is reachable standing and crouched, then requires manual placement', async t => {
+  const { player, scene, interactions, puzzles, world } = await setup(t)
+  const paper = world.root('toys.blankPaper')
+  assert.equal(scene.getObjectsByProperty('name',items.paper.id).length,1)
+  for (const low of [false,true]) {
+    assert.ok(player.physics.restore({x:-2.17,y:0.01,z:-1.4},low,bounds))
+    player.camera.position.set(-2.17,low?0.71:1.16,-1.4)
+    player.camera.lookAt(paper.getWorldPosition(player.camera.position.clone()))
+    assert.equal(interactions.find()?.id,items.paper.id)
+  }
+  assert.ok(interactions.perform('use'))
+  assert.ok(!paper.visible && puzzles.has('paper'))
+  world.targets.get('electrical.tray').use()
+  assert.ok(!world.paper.visible)
+  puzzles.equip(items.paper.id)
+  world.targets.get('electrical.tray').use()
+  assert.ok(world.paper.visible && !world.ink.visible && !puzzles.has('paper'))
+})
+
+test('rocker depresses the marked end and retains both marks through a power cycle', async t => {
+  const session = await setup(t)
+  session.game = { settings: { values: { reduced:false } } }
+  const { world, puzzles:p } = session
+  const rocker = world.root('electrical.switch')
+  const height = mark => rocker.getObjectByName('rocker.'+mark).getWorldPosition(session.player.camera.position.clone()).y
+  assert.ok(height('O') < height('I'))
+  p.open(1)
+  p.state.config.fuses.forEach((v,i)=>p.swap(i,p.state.fuses.indexOf(v)))
+  p.close()
+  p.collect('batteries')
+  p.equip(items.batteries.id)
+  p.consume('batteries','installed')
+  for (const mark of ['I','O']) {
+    world.targets.get('electrical.switch').use()
+    world.update(0.2)
+    assert.equal(p.state.power,mark==='I')
+    assert.ok(height(mark)<height(mark==='I'?'O':'I'))
+  }
+})
+
+test('paper turns clockwise through all four states and restores without replaying motion', async t => {
+  const session = await setup(t)
+  const { world, puzzles:p } = session
+  session.game = { settings: { values: { reduced:false } } }
+  p.open(3)
+  for (const piece of p.state.paper) {
+    const mesh = world.scraps[piece.id]
+    const initial = piece.rotation
+    const center = mesh.position.clone()
+    for (let i=1;i<=4;i++) {
+      const start = mesh.rotation.z
+      p.paper(piece.id,'rotate')
+      world.update(0.075)
+      assert.ok(Math.abs(mesh.rotation.z-start+Math.PI/4)<1e-6)
+      world.update(0.075)
+      assert.equal(piece.rotation,(initial+i)%4)
+      assert.equal(mesh.rotation.z,-piece.rotation*Math.PI/2)
+      assert.ok(mesh.position.equals(center))
+    }
+    while (piece.rotation) p.paper(piece.id,'rotate')
+    world.update(0.2)
+    assert.ok(p.paper(piece.id,'place',piece.id))
+  }
+  assert.ok(p.solved(3))
+  const restored = await setup(t,snapshot(session))
+  assert.ok(restored.world.sheet.visible)
+  assert.equal(restored.world.turns.size,0)
+  assert.equal(restored.puzzles.state.config.fm,p.state.config.fm)
+})
+
+test('the reversed paper stays mounted while the mirror rotates and after Continue', async t => {
+  const session = await setup(t)
+  const { world, puzzles:p } = session
+  const card = world.root('storage.reversedClue')
+  const position = card.position.clone()
+  assert.ok(card.visible && card.children[0].visible && card.children[0].scale.x < 0)
+  assert.equal(world.reflection.visible,false)
+  p.open(7)
+  countBoxes(p.state.config.boxes).forEach((value,i)=>p.adjust(value,i))
+  p.close()
+  world.pose(7,1)
+  p.open(8)
+  const target = p.state.config.mirror
+  for (const angle of [target-12,target-5,target]) {
+    p.adjust(angle-p.state.mirror)
+    assert.equal(p.solved(8),angle===target)
+    assert.ok(world.reflection.visible && card.visible && card.children[0].visible)
+    assert.deepEqual(card.position,position)
+  }
+  const restored = await setup(t,snapshot(session))
+  assert.deepEqual(restored.world.root('storage.reversedClue').position,position)
+  assert.ok(restored.world.reflection.visible)
+  assert.equal(restored.puzzles.state.mirror,target)
 })

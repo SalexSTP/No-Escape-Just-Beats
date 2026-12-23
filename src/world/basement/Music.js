@@ -22,12 +22,15 @@ export function music(north, k) {
   for (let i = -10; i <= 10; i++) {
     box(radio, [0.005, Math.sqrt(0.0195 - (i * 0.013) ** 2) * 2, 0.005], [-0.152 + i * 0.013, 0.184, 0.133], iron)
   }
-  const screen = group(radio, [0.154, 0.277, 0.121])
+  const screen = group(radio, [0.158, 0.281, 0.121])
   screen.name = 'fmScale'
   box(screen, [0.286, 0.087, 0.012], [0, 0, 0], black, 0.005)
-  label(screen, 0.262, 0.031, [0, 0.019, 0.007], 'FM     88    92    96    100    104    108', '#3c2a1e', '#ffde8a')
+  label(screen, 0.262, 0.037, [0, 0.019, 0.007], 'FM     88    92    96    100    104    108', '#3c2a1e', '#ffde8a')
   for (let i = -18; i <= 18; i++) box(screen, [0.0016, i % 3 ? 0.01 : 0.021, 0.002], [i * 0.007, -0.014, 0.007], brass)
-  const dial = group(radio, [0.213, 0.153, 0.131])
+  const scope = group(radio,[0.078,0.156,0.121])
+  box(scope,[0.119,0.077,0.012],[0,0,0],black,0.005)
+  label(scope,0.105,0.061,[0,0,0.0065],'~','#18261c','#aecf9f').name = 'waveform'
+  const dial = group(radio, [0.229, 0.157, 0.131])
   register(dial, 'music.radio.tuningDial', 'Tuning dial', 'A ribbed dial under the FM scale. The radio is quiet.', 'dial')
   cylinder(dial, 0.068, 0.059, [0, 0, 0], iron, front)
   cylinder(dial, 0.058, 0.015, [0, 0, 0.033], steel, front)
@@ -71,6 +74,10 @@ export function music(north, k) {
       }
     })
     const scrap = group(desk, [-0.967 + i*0.194, 0.005, 0.279], flat)
+    geo.computeBoundingBox()
+    const center = geo.boundingBox.getCenter(new T.Vector3())
+    geo.translate(-center.x,-center.y,0)
+    scrap.userData.seamOffset = center.x
     mesh(scrap, geo, ink, [0,0,0])
     register(scrap, 'music.note.fragment' + (i+1), 'Torn paper', '', 'fragment')
   }
@@ -108,10 +115,30 @@ export function music(north, k) {
     oval(speaker, [0.046, 0.046, 0.024], [0, -0.068, 0.198], black)
   }
   const mug = group(desk, [-0.879, 0, 0.066])
-  cylinder(mug, 0.061, 0.149, [0, 0.075, 0], cream)
-  cylinder(mug, 0.054, 0.003, [0, 0.15, 0], walnut)
-  ring(mug, 0.046, 0.011, [-0.061, 0.08, 0], cream)
-  label(mug, 0.077, 0.046, [0, 0.081, 0.062], 'DJ #1')
+  // Continuous glazed profile from the foot over the rolled lip to the inside floor.
+  const profile = [[0,0],[0.052,0],[0.057,0.002],[0.06,0.006],[0.061,0.012],
+    [0.061,0.145],[0.0605,0.147],[0.059,0.149],[0.057,0.1495],[0.055,0.149],
+    [0.0535,0.147],[0.053,0.145],[0.053,0.018],[0.052,0.014],[0.048,0.011],[0,0.011]]
+  const cup = new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),64)
+  const uv = cup.attributes.uv
+  for (let i=0; i<uv.count; i++) {
+    const row = i % profile.length
+    uv.setY(i,row <= 5 ? profile[row][1]/0.1495 : 1)
+  }
+  const glaze = k.ink('dj-mug',1024,400,(ctx,w,h)=>{
+    ctx.fillStyle = '#fff6e3'
+    ctx.fillRect(0,0,w,h)
+    ctx.fillStyle = '#282325'
+    ctx.font = '900 76px Arial'
+    ctx.textAlign = 'center'
+    ctx.fillText('DJ #1',w/2,208,225)
+  })
+  glaze.roughness = 0.24
+  mesh(mug,cup,glaze,[0,0,0],[0,Math.PI,0])
+  const handle = material('plastic',0xfff6e3)
+  handle.roughness = 0.24
+  cord(mug,[[-0.058,0.119,0],[-0.09,0.118,0],[-0.105,0.092,0],
+    [-0.098,0.059,0],[-0.058,0.034,0]],0.009,handle)
   // Homemade gold record and original gig poster.
   for (const [i, title] of ['ONE PLAY', 'NIGHT SHIFT'].entries()) {
     const frame = group(desk, [-0.058 + 0.819 * i, 0.924, -0.396])

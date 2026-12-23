@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
-import { blocks, colors, frequency, glyphs, items } from '../../puzzles/Generation.js'
+import { blocks, colors, frequency, glyphs, items, sequenceText } from '../../puzzles/Generation.js'
 import { flat } from './BuildKit.js'
 
 // Update an existing, uniquely owned canvas texture without allocating a new one per tick.
@@ -23,6 +23,7 @@ function print(mesh, text, bg = '#171912', fg = '#fdd687') {
 
 export class PuzzleWorld {
   motion = new Map()
+  turns = new Map()
 
   constructor(session, savedDoor) {
     this.session = session
@@ -33,7 +34,7 @@ export class PuzzleWorld {
     this.root = root
     const config = puzzles.state.config
     const tray = root('electrical.tray')
-    this.paper = kit.box(tray,[0.195,0.003,0.138],[0,0.012,0],kit.material('paper',0xf3ebcd))
+    this.paper = kit.box(tray,[0.195,0.003,0.138],[0,0.012,0],kit.material('paper',0xf3ebcd).clone())
     this.ink = kit.label(this.paper,0.16,0.065,[0,0.002,0],glyphs[0]+' '+config.digits[0],'#00000000','#ebe2ff',flat)
     this.ink.material.transparent = true
     this.ink.material.emissiveMap = this.ink.material.map
@@ -41,8 +42,6 @@ export class PuzzleWorld {
     this.light = new T.SpotLight(0x923aff,0,3.8,0.29,0.55)
     scene.add(this.light,this.light.target)
     this.key = root('toys.windingKey')
-    this.key.position.set(0, 0.034, -0.035)
-    this.key.rotation.x = Math.PI / 3
     this.key.scale.setScalar(1.34)
     this.key.name = items.key.id
     // The opening inside the bow is part of the key's selectable silhouette.
@@ -50,7 +49,18 @@ export class PuzzleWorld {
       new T.MeshBasicMaterial({ visible:false, side:T.DoubleSide }), [0,0,0], flat)
     bow.castShadow = false
     const sheet = root('electrical.diagram')
-    this.fuseOrder = kit.label(sheet, 0.292, 0.053, [0, -0.153, 0.009], config.fuses.join('   ').toUpperCase())
+    const swatches = { red:0xe83222, blue:0x256dda, yellow:0xffcb16 }
+    this.fuseOrder = config.fuses.map((color,i) => {
+      const strip = kit.group(sheet,[(i-1)*0.085,-0.151,0.004])
+      kit.box(strip,[0.071,0.054,0.001],[0,0,0],kit.iron)
+      const paint = kit.box(strip,[0.063,0.046,0.001],[0,0,0.001],kit.material('paper',swatches[color]))
+      paint.name = 'diagram.' + color
+      return paint
+    })
+    this.emitter = scene.getObjectByName('uvLens')
+    this.emitter.getWorldPosition(this.light.position)
+    this.paper.getWorldPosition(this.light.target.position)
+    this.light.angle = 0.34
     print(root('toys.sequenceNote'), 'TOY SHELF\nLEFT TO RIGHT\n' + config.toys.map(i => blocks[i]).join(' '), '#f9e589', '#342a20')
     this.fm = root('music.radio').getObjectByName('fmScale').children.find(obj => obj.geometry.type === 'PlaneGeometry')
     this.scraps = [1,2,3].map(i => root('music.note.fragment' + i))
@@ -61,9 +71,10 @@ export class PuzzleWorld {
     this.sheet.name = 'assembled'
     this.sheet.visible = false
     const order = root('center.sequenceNote')
-    this.orderText = kit.label(order, 0.171, 0.067, [0, 0.002, 0], config.order.map(i => glyphs[i]).join(' '), '#ffefbf', '#251714', flat)
+    this.orderText = kit.label(order, 0.171, 0.067, [0, 0.002, 0], sequenceText(config), '#ffefbf', '#251714', flat)
     const reversed = root('storage.reversedClue')
-    const writing = kit.label(reversed, 0.281, 0.106, [0, 0, 0.003], 'MEET MY EYE', '#f0d4a0')
+    const writing = kit.label(reversed,0.168,0.07,[0,0,-0.0012],
+      glyphs[3]+' '+config.digits[3],'#ecd5a2','#231910',[0,Math.PI,0])
     writing.scale.x = -1
     const cabinet = root('storage.cabinet')
     this.leaves = ['leftLeaf','rightLeaf'].map(name => cabinet.getObjectByName(name))
@@ -74,35 +85,26 @@ export class PuzzleWorld {
     this.star = kit.label(root('toys.musicBox'),0.26,0.15,[0,0.239,0],glyphs[2]+' '+config.digits[2],'#482c1c','#ffda90',flat)
     const scale = this.fm.parent
     this.needle = kit.box(scale,[0.002,0.023,0.002],[0,-0.014,0.012],kit.red)
-    this.scope = kit.label(scale,0.125,0.048,[ -0.084,-0.121,0.049],'~','#18261c','#aecf9f')
+    this.scope = root('music.radio').getObjectByName('waveform')
     this.scope.material.emissiveMap = this.scope.material.map
     this.scope.material.emissive.setHex(0x99cc99)
     const mirror = root('storage.mirror')
-    this.eye = kit.label(mirror,0.18,0.075,[0,0,0.011],glyphs[3]+' '+config.digits[3],'#e1d4ae','#302e36')
-    this.reflection = new Reflector(new T.CircleGeometry(0.128,64), {
-      color:0xb6bdc2, textureWidth:512, textureHeight:512, multisample:0,
+    const frame = mirror.getObjectByName('mirrorFrame')
+    this.reflection = new Reflector(new T.PlaneGeometry(0.325,0.178), {
+      color:0xb6bdc2, textureWidth:768, textureHeight:768, multisample:0,
     })
-    this.reflection.position.z = 0.009
-    this.reflection.visible = false
-    mirror.add(this.reflection)
-    // The inside of the cabinet lip is visible only to the reflection camera.
-    // Specular reflection doubles the angle of the swivel.
-    const angle = config.mirror * Math.PI / 90
-    const mount = kit.group(mirror.parent, mirror.position.toArray(),[0,angle,0])
-    this.reflectedCard = kit.label(mount,0.196,0.092,[0,0,0.21],glyphs[3]+' '+config.digits[3],
-      '#e1d4ae','#302e36',[0,Math.PI,0])
-    this.reflectedCard.scale.x = -1
-    this.reflectedCard.layers.set(2)
+    frame.add(this.reflection)
+    // Project the centered inspection ray onto the rail once at build time.
+    // The paper stays here, independent of both current angle and solved state.
+    const pivot = mirror.parent.position.clone().add(mirror.position)
+    const normal = new T.Vector3(0,0,1).applyQuaternion(frame.quaternion)
+      .applyAxisAngle(new T.Vector3(0,1,0),T.MathUtils.degToRad(config.mirror))
+    const reflected = new T.Vector3(0,0,-1).reflect(normal)
+    reversed.position.copy(pivot.addScaledVector(reflected,(reversed.position.z-pivot.z)/reflected.z))
     this.bind()
     this.sync(true)
     if (savedDoor && !door.locked) door.restore(savedDoor)
     scene.updateMatrixWorld(true)
-  }
-
-  reflect(camera, progress) {
-    this.reflection.visible = progress === 1
-    this.reflection.getReflectionCamera(camera).layers.enable(2)
-    this.eye.visible = false
   }
 
   display(value) {
@@ -113,57 +115,57 @@ export class PuzzleWorld {
   bind() {
     const { session, targets } = this
     const { puzzles, room } = session
-    const link = (id, prompt, action) => {
+    const link = (id, prompt, action, puzzle) => {
       const t = targets.get(id)
       t.enabled = true
       t.prompt = prompt
       t.use = action
+      t.puzzle = puzzle
     }
     // These are animation anchors, never world actions. Keep the references for pose updates.
     for (const id of ['storage.cabinet','toys.hiddenCompartment','storage.reversedClue']) {
       session.interactions.targets.delete(this.root(id))
     }
     for (const target of targets.values()) target.enabled = false
-    const device = (id, number) => link(id, targets.get(id).name, () => session.openDevice(number, this.root(id)))
+    const device = (id, number, anchor = id, prompt = targets.get(id).name) =>
+      link(id, prompt, () => session.openDevice(number, this.root(anchor)), number)
     const note = id => device(id, 0)
     for (const id of ['electrical.diagram','toys.sequenceNote','storage.countingNote','center.sequenceNote']) note(id)
     device('electrical.panel',1)
-    for (const color of colors) link('electrical.fuse.'+color,'Fuse',()=>session.openDevice(1,this.root('electrical.panel')))
+    for (const color of colors) device('electrical.fuse.'+color,1,'electrical.panel','Fuse')
     for (let i=1;i<=3;i++) device('music.note.fragment'+i,3)
     const assembled = session.interactions.register(this.sheet,{ id:'basement.music.assembled',name:'Paper',use:()=>session.openDevice(0,this.sheet) })
     assembled.prompt = 'Paper'
     device('music.radio',4)
-    link('music.radio.tuningDial','Tuning knob',()=>session.openDevice(4,this.root('music.radio')))
-    for (let i=1;i<=4;i++) link('toys.block'+i,'Block',()=>session.openDevice(5,this.root('toys.blockSlots')))
+    device('music.radio.tuningDial',4,'music.radio','Tuning knob')
+    for (let i=1;i<=4;i++) device('toys.block'+i,5,'toys.blockSlots','Block')
     device('toys.blockSlots',5)
     device('storage.padlock',7)
     device('storage.mirror',8)
-    link('toys.musicBox','Music box',()=>session.openDevice(6,this.root('toys.musicBox')))
+    device('toys.musicBox',6,'toys.musicBox','Music box')
     const socket = session.interactions.register(this.winder,{id:'basement.toys.socket',name:'Winding socket',use:()=>{
       if (!puzzles.state.inserted) puzzles.consume('key','inserted')
       else session.openDevice(6,this.root('toys.musicBox'))
     }})
     socket.prompt = 'Winding socket'
-    for (const [id,item] of [['electrical.batteries','batteries'],['toys.blankPaper','paper'],['electrical.uvLamp','lamp'],['toys.windingKey','key']]) {
+    socket.puzzle = 6
+    targets.set('toys.socket',socket)
+    for (const [id,item] of [['electrical.batteries','batteries'],['toys.blankPaper','paper'],['toys.windingKey','key']]) {
       link(id,items[item].name,()=>puzzles.collect(item))
     }
-    link('electrical.cap','Battery compartment',()=>{
-      if (puzzles.state.installed) puzzles.collect('lamp')
-      else puzzles.consume('batteries','installed')
-    })
-    link('electrical.dock','Lamp holder',()=>puzzles.consume('lamp'))
-    link('electrical.switch','Switch',()=>{if(puzzles.has('lamp') || !puzzles.toggle()) session.game.audio.cue('tick')})
+    link('electrical.cap','Battery compartment',()=>puzzles.consume('batteries','installed'))
+    link('electrical.switch','Switch',()=>{ if (!puzzles.toggle()) session.game.audio.cue('tick') })
     link('electrical.tray','Inspection plate',()=>{
       if(puzzles.state.placed) session.openDevice(0,this.paper)
       else puzzles.consume('paper','placed')
     })
     targets.get('center.rug').accessible = hit => !puzzles.solved(9) && hit.point.x > 0.94 && hit.point.z > 0.64
     link('center.rug','Rug corner',()=>{
-      puzzles.open(9)
+      if (!puzzles.open(9)) return
       puzzles.lift()
       puzzles.close()
-    })
-    for(const id of ['exit.keypad','exit.display','exit.statusLights']) link(id,'Keypad',()=>session.openDevice(10,this.root('exit.keypad')))
+    },9)
+    for(const id of ['exit.keypad','exit.display','exit.statusLights']) device(id,10,'exit.keypad','Keypad')
     link('exit.door','Locked door',()=>{if(!room.door.locked){room.door.open();session.save()}})
   }
 
@@ -172,6 +174,21 @@ export class PuzzleWorld {
     const { session, root, targets } = this
     const { room, puzzles: p, scene } = session
     const s = p.state
+    // Disabled roots still occlude objects behind them. Only the clue surfaces
+    // get independent read-only hits once their parent mechanism is retired.
+    for (const target of targets.values()) {
+      if (target.puzzle && p.solved(target.puzzle)) target.enabled = false
+    }
+    const reading = (id, surface, name, anchor) => {
+      if (!p.solved(id) || session.interactions.targets.has(surface)) return
+      session.interactions.register(surface, {
+        id:'basement.' + anchor + '.clue', name, prompt:name,
+        use:()=>session.openDevice(0,root(anchor)),
+      })
+    }
+    reading(4,this.fm,'Display','music.radio')
+    reading(6,this.star,'Inscription','toys.musicBox')
+    reading(8,this.reflection,'Reflection','storage.mirror')
     // Continuous adjustments only touch the active device and its shadow.
     if (instant || p.current === 4) {
       print(this.fm, frequency(s.radio) + (p.solved(4) ? ' FM   '+glyphs[1]+' '+s.config.digits[1] : ' MHz'))
@@ -192,9 +209,6 @@ export class PuzzleWorld {
       root('storage.mirror').rotation.y = s.mirror * Math.PI / 180
       room.key.shadow.needsUpdate = true
     }
-    this.reflection.visible = false
-    this.reflectedCard.visible = p.solved(8)
-    this.eye.visible = p.solved(8)
     if (!instant && p.current === 8) return
 
     for (const [i, color] of s.fuses.entries()) {
@@ -203,22 +217,33 @@ export class PuzzleWorld {
       if (fuse.parent !== socket) socket.add(fuse)
     }
     if (p.solved(1)) scene.getObjectByName('powerLED').material.color.setHex(0x62ff91)
-    root('electrical.uvLamp').visible = !p.has('lamp')
-    root('electrical.cap').children[0].visible = !s.installed
-    root('electrical.switch').rotation.x = s.power && !p.has('lamp') ? 0.31 : -0.31
+    targets.get('electrical.cap').enabled = !s.installed
+    this.light.intensity = s.power ? 1.65 : 0
+    this.emitter.material.emissive.setHex(s.power ? 0x983aff : 0)
+    this.rockerTarget = s.power ? -0.17 : 0.17
+    if (instant) root('electrical.switch').rotation.x = this.rockerTarget
     root('electrical.batteries').visible = !p.has('batteries') && !s.installed
-    targets.get('electrical.cap').prompt = s.installed ? 'UV Flashlight' : 'Battery compartment'
     root('toys.blankPaper').visible = !p.has('paper') && !s.placed
     this.paper.visible = s.placed
     this.star.visible = p.solved(6)
-    this.ink.visible = s.placed && s.power && !p.has('lamp')
+    this.ink.visible = s.placed && s.power
+    this.paper.material.color.setHex(this.ink.visible ? 0x61438d : 0xf3ebcd)
     scene.getObjectByName('alarmLens').material.emissive.setHex(s.floodTriggered ? 0xff1605 : 0)
     if (!p.solved(10)) this.display(s.floodTriggered ? 'FLOOD ALARM' : 'LOCKED')
     for (const part of s.paper) {
       const paper = root('music.note.fragment' + (part.id + 1))
       paper.visible = !p.solved(3)
-      paper.rotation.z = part.rotation * Math.PI / 2
-      paper.position.set(part.snapped ? -0.386 + part.id * 0.16 : -0.967 + part.slot * 0.194,
+      const angle = -part.rotation * Math.PI / 2
+      if (instant || part.snapped || p.current !== 3 || session.game?.settings.values.reduced) {
+        this.turns.delete(paper)
+        paper.rotation.z = angle
+      } else if (paper.userData.rotation !== part.rotation) {
+        // Accumulate clockwise travel across the 270° → 0° boundary and rapid taps.
+        const end = (this.turns.get(paper)?.end ?? paper.rotation.z) - Math.PI / 2
+        this.turns.set(paper,{ start:paper.rotation.z, end, angle, elapsed:0 })
+      }
+      paper.userData.rotation = part.rotation
+      paper.position.set(part.snapped ? -0.386 + part.id * 0.16 + paper.userData.seamOffset : -0.967 + part.slot * 0.194,
         0.005, part.snapped ? 0.266 : 0.279)
     }
     this.sheet.visible = p.solved(3)
@@ -246,7 +271,7 @@ export class PuzzleWorld {
         this.motion.set(id, Number(p.solved(id)))
         this.pose(id, this.motion.get(id))
       }
-    } else if (p.has('key')) this.pose(5, 1)
+    } else if (p.has('key') || s.inserted) this.pose(5, 1)
     this.insertedKey.visible = s.inserted
     this.winder.rotation.z = -s.wound * Math.PI * 6
     scene.updateMatrixWorld()
@@ -256,10 +281,10 @@ export class PuzzleWorld {
   pose(id, t) {
     const { root, targets, session } = this
     if (id === 5) {
-      root('toys.hiddenCompartment').position.z = 0.22 + 0.17 * t
-      this.key.position.z = -0.035 + t * 0.145
-      this.key.visible = t === 1 && !session.puzzles.has('key') && !session.puzzles.state.inserted
-      targets.get('toys.windingKey').enabled = this.key.visible
+      if (!session.room.keyCabinet.openTo(t, session.player.physics.collider)) return false
+      this.key.visible = t > 0 && !session.puzzles.has('key') && !session.puzzles.state.inserted
+      root('toys.hiddenCompartment').getObjectByName('keyShadow').visible = this.key.visible
+      targets.get('toys.windingKey').enabled = t === 1 && this.key.visible
     }
     if (id === 6) root('toys.musicBox').getObjectByName('lid').rotation.x = -t * 1.35
     if (id === 7) {
@@ -273,7 +298,8 @@ export class PuzzleWorld {
         leaf.rotation.y = (i ? 1 : -1) * 1.46 * t
         leaf.scale.x = 1 - 0.93 * t
       })
-      targets.get('storage.mirror').enabled = t === 1
+      this.reflection.visible = t === 1
+      targets.get('storage.mirror').enabled = t === 1 && !session.puzzles.solved(8)
     }
     if (id === 9) {
       this.orderText.visible = t === 1
@@ -286,12 +312,27 @@ export class PuzzleWorld {
 
   update(dt) {
     const { session } = this
-    const { player, puzzles, room } = session
+    const { puzzles, room } = session
+    for (const [paper,turn] of this.turns) {
+      turn.elapsed += dt
+      const t = T.MathUtils.smoothstep(turn.elapsed,0,0.15)
+      paper.rotation.z = T.MathUtils.lerp(turn.start,turn.end,t)
+      if (t === 1) {
+        paper.rotation.z = turn.angle
+        this.turns.delete(paper)
+      }
+    }
+    const rocker = this.root('electrical.switch')
+    const gap = this.rockerTarget - rocker.rotation.x
+    if (gap) {
+      rocker.rotation.x += session.game.settings.values.reduced ? gap : T.MathUtils.clamp(gap,-dt*3.6,dt*3.6)
+      room.key.shadow.needsUpdate = true
+    }
     for (const [id, value] of this.motion) {
       if (value === 1 || !puzzles.solved(id)) continue
       const t = session.game.settings.values.reduced ? 1 : Math.min(1, value + dt * 1.85)
+      if (this.pose(id, t) === false) continue
       this.motion.set(id, t)
-      this.pose(id, t)
       session.scene.updateMatrixWorld()
       room.key.shadow.needsUpdate = true
     }
@@ -312,18 +353,5 @@ export class PuzzleWorld {
         ctx.stroke();map.needsUpdate=true
       }
     }
-    const portable = puzzles.has('lamp')
-    const held = session.held?.model
-    const active = puzzles.state.power && (!portable || held?.visible && puzzles.state.equipped === items.lamp.id)
-    if (active && portable) {
-      held.getObjectByName('uvLens').getWorldPosition(this.light.position).applyMatrix4(player.camera.matrixWorld)
-      this.light.target.position.set(0,0,-2).applyMatrix4(player.camera.matrixWorld)
-    } else if (active) {
-      this.root('electrical.uvLamp').getObjectByName('uvLens').getWorldPosition(this.light.position)
-      this.paper.getWorldPosition(this.light.target.position)
-    }
-    this.light.intensity = active ? (portable ? 6 : 0.68) : 0
-    const emitter = this.root('electrical.uvLamp').getObjectByName('uvLens')
-    emitter.material.emissive.setHex(active ? 0x7f32ff : 0)
   }
 }

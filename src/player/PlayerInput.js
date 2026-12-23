@@ -42,9 +42,6 @@ export class PlayerInput {
         session.player.look(event.movementX, event.movementY)
       }
     })
-    events.listen(document, 'click', event => {
-      if (this.active && event.target === canvas && event.button === 0) session.useHeld()
-    })
     events.listen(document, 'contextmenu', event => {
       if (!this.active) return
       if (event.cancelable) event.preventDefault()
@@ -61,7 +58,7 @@ export class PlayerInput {
     else this.release()
   }
 
-  // Called directly from Begin, Resume or Close, never from a timer or lock-loss event.
+  // Begin, Resume and puzzle completion share the same lock failure fallback.
   request() {
     if (this.pending || this.disposed) return
     this.pending = true

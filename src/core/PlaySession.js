@@ -73,10 +73,6 @@ export class PlaySession {
     this.input = new PlayerInput(this, game.renderer.webgl.domElement)
   }
 
-  useHeld() {
-    if (this.active && this.puzzles.state.equipped === items.lamp.id) this.puzzles.toggle()
-  }
-
   openDevice(id, root) {
     if (!this.active || id && !this.puzzles.open(id)) return
     this.ui.open(id, root)

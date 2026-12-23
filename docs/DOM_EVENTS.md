@@ -1,4 +1,4 @@
-# Native DOM events · Phase 05.1
+# Native DOM events · Phase 05.3
 
 | Location | Native events | Purpose |
 | --- | --- | --- |
@@ -6,9 +6,9 @@
 | MenuManager constructor, document, menu and dialog | click, keydown, cancel | Capture trusted audio gestures, delegate bubbling menu actions, navigate with the keyboard and dismiss confirmations. Dialog content uses stopPropagation to protect the backdrop. |
 | MenuManager constructor, buttons, window and scroll panels | pointerenter, pointerleave, pointermove, blur | Focus styling, studio parallax and native scrollbar feedback. |
 | SettingsMenu and character picker | input, change, fullscreenchange | Apply slider values, select settings or a character and synchronize browser fullscreen. |
-| PlayerInput constructor, document | pointerlockchange, pointerlockerror, mousemove, keydown, keyup, click, contextmenu, fullscreenchange | Gate movement and look on capture, use E for world actions, route left click to the held flashlight, suppress the playing context menu and clear interrupted input. |
+| PlayerInput constructor, document | pointerlockchange, pointerlockerror, mousemove, keydown, keyup, contextmenu, fullscreenchange | Gate movement and look on capture, use E for world actions, suppress the playing context menu and clear interrupted input. |
 | PlayerInput, canvas and window | dragstart, blur | Prevent canvas drag and release active movement. |
-| PuzzleUI constructor, instrument | pointerdown, pointermove, pointerup, lostpointercapture, pointercancel | Raycast physical parts, capture drags, wind, tune, align and swap parts. A tap rotates a scrap and a drag places it. Cancel clears transient gestures. |
+| PuzzleUI constructor, instrument | pointerdown, pointermove, pointerup, lostpointercapture, pointercancel | Raycast physical parts, capture drags, wind, tune, align and swap parts. Primary pointer release rotates a scrap once clockwise. Moving five CSS pixels starts a drag and suppresses rotation even if the pointer returns to its starting point. Cancel clears transient gestures. |
 | PuzzleUI constructor, slots and instrument | click, wheel | Select or unequip a physical item and adjust mirror or lock wheels. Non-passive wheel handling prevents scrolling on an adjusted device. |
 | PuzzleUI constructor, document and window | keydown, visibilitychange, blur | Handle keypad numbers, editing and Enter. Clear pointer capture on interruption. |
 

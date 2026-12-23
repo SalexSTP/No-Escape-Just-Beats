@@ -1,4 +1,4 @@
-# Development progress · 0.5.1
+# Development progress · 0.5.3
 
 ## Phase 01 · Foundation
 
@@ -55,13 +55,26 @@ The optional FPS counter runs independently under Settings → Graphics. Rendere
 - Added schema 3 with per-run solutions, progress, failure counts, pose restoration and a new-game notice for old development saves. The third failed complete code emits a single event. Further attempts remain possible.
 - Added randomized logic tests across 1,000 layouts. See [puzzle guide](BASEMENT_PUZZLES.md) for reproduction steps and [event register](DOM_EVENTS.md) for native input.
 
-## Phase 05.1 · Physical interactions
+## Phase 05.2 · Physical interactions
 
-Device inspection uses the basement meshes and a separate camera. Players read notes in place, equip real inventory items and manually install batteries and the winding key. The docked lamp reveals paper, the independent FM receiver requires stable tuning and the keypad latches a visible alarm. Schema 4 stores item locations, equipment and device state. See [station guide](BASEMENT_PUZZLES.md).
+Device inspection uses the basement meshes and a separate camera. Players read notes in place, equip real inventory items and manually install batteries and the winding key. The fixed red lamp reveals paper, the independent FM receiver requires stable tuning and the keypad latches a visible alarm. Schema 5 stores item locations, equipment and device state. See [station guide](BASEMENT_PUZZLES.md).
 
-The journal and automatic clue tracking are removed. E handles world interactions. Left click switches the equipped UV flashlight. The same object docks in the red desk lamp. Paper fragments and number wheels are movable Three.js meshes. The FM dial uses 0.1 MHz steps, with 1.5 seconds of uninterrupted reception. The mirror reflects the physical clue. The third complete wrong attempt triggers the alarm once, even before any puzzles have been solved.
+The journal and automatic clue tracking are removed. E handles world interactions. Paper fragments and number wheels are movable Three.js meshes. The FM dial uses 0.1 MHz steps, with 1.5 seconds of uninterrupted reception. The mirror reflects the physical clue. The third complete wrong attempt triggers the alarm once, even before any puzzles have been solved.
 
 The test suite covers 1,000 randomized layouts, all 204 FM targets, manual equipment, visibility, alarm persistence, collision checks and Continue Run. The five-minute target still needs timed playtesting.
+
+The v0.5.2 pass replaces portable UV equipment with a fixed emitter, a battery compartment and paired cylindrical cells. Selected fuses move forward and blocks rise 7.3 cm. Swaps commit after placement. The key rides on the drawer floor behind a folding front. The radio has separate inset frequency and waveform windows. Schema 4 runs migrate on load.
+
+## Phase 05.3 · Environmental props and collisions
+
+- Moved the blank UV paper to the lower electrical bench and replaced the drawer with a hinged key cabinet. Shelf panels and the moving door have collision geometry.
+- Expanded the saved carton layout to 6–10 physical cartons, with 1–4 per color. Existing slot indices and schema 5 remain compatible.
+- Added fixed fuse clips and ceramic mounts, a low-profile animated rocker and a hollow glazed mug with curved lettering.
+- Regression tests check 100 physical layouts against the padlock counts, shelf movement in three modes, door clearance and paper reach at both eye heights.
+
+## Phase 05.3.1 · Device corrections
+
+Corrected the UV rocker markings, clockwise paper turns and drag handling. The cabinet mirror now reflects a permanent reversed card through framed glass on a rotating stand. The save format and generated puzzle targets are unchanged.
 
 ## Remaining work
 

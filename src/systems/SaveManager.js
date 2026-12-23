@@ -4,7 +4,8 @@ import { playerConfig } from '../config/playerConfig.js'
 import { roomId, doorId } from '../world/basement/Layout.js'
 
 export const saveKey = 'nejb.save.activeRun'
-const schemaVersion = 4
+const completedOrderKey = 'nejb.lastSymbolOrder'
+const schemaVersion = 5
 export const autosaveInterval = 15
 
 export function newRun(characterId) {
@@ -67,6 +68,16 @@ export class SaveManager {
         return { message: 'Phase 04 saves have no puzzle layouts. Choose New Game to start a puzzle run.' }
       }
       if (run?.version === 3) return { message: 'Phase 05 saves use the previous inventory. Choose New Game.' }
+      if (run?.version === 4 && Array.isArray(run.inventory) && run.puzzles) {
+        const obsolete = 'basement.electrical.uvLamp'
+        if (run.inventory.includes(obsolete)) {
+          run.inventory = run.inventory.filter(id => id !== obsolete)
+          // Portable power never illuminates the bench during migration.
+          run.puzzles.power = false
+        }
+        if (run.puzzles.equipped === obsolete) run.puzzles.equipped = null
+        run.version = schemaVersion
+      }
       if (validSave(run)) return { run }
     } catch {
       // Keep damaged or newer data intact until the player starts a new run.
@@ -89,12 +100,28 @@ export class SaveManager {
     }
   }
 
+  completedOrder() {
+    try {
+      const order = this.storage().getItem(completedOrderKey)
+      if (order?.length === 4 && [...order].sort().join('') === '0123') return [...order].map(Number)
+    } catch {
+      // The active session can still supply its order without persistent storage.
+    }
+  }
+
   clearCompleted(id) {
     try {
       const storage = this.storage()
-      if (storage.getItem(saveKey) !== this.expected || JSON.parse(this.expected)?.id !== id) return false
+      const run = JSON.parse(this.expected)
+      if (storage.getItem(saveKey) !== this.expected || run?.id !== id) return false
       storage.removeItem(saveKey)
       this.expected = null
+      // Only the symbol order survives removal of a completed checkpoint.
+      try {
+        storage.setItem(completedOrderKey, run.puzzles.config.order.join(''))
+      } catch {
+        // Failure to store history must not undo completion.
+      }
       return true
     } catch {
       return false
