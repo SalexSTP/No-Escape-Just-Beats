@@ -271,3 +271,42 @@ dialog.closing { animation: leave .14s ease-in forwards }
 #characters [data-action=start] { padding-inline: 1.2em }
 #characters [data-action=start]:disabled { background: #34333d; color: var(--muted); cursor: default }
 #characters [data-action=start]:enabled:hover { background: white }
+
+#unlocks {
+  position: fixed;
+  z-index: 8;
+  top: 16px;
+  right: 16px;
+  width: min(22rem, 100vw - 32px);
+  pointer-events: none;
+  user-select: none;
+}
+#counter:not([hidden]) + #unlocks { top: 68px }
+.unlock {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--gold);
+  background: linear-gradient(110deg, #212126, #101015fa);
+  box-shadow: 0 6px 20px #0005;
+  color: #d3d1ca;
+  font-size: .85rem;
+  animation: unlock-slide 350ms ease-out, unlock-slide 350ms 4350ms ease-in reverse forwards;
+}
+.unlock svg { flex: 0 0 2.4rem; fill: none; stroke: var(--gold); stroke-width: 1.6; stroke-linecap: round }
+.unlock strong { display: block; color: white; font: 800 1.55rem/1.2 var(--display); margin-bottom: .2rem }
+.unlock small { font-size: .68rem }
+.unlock::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--gold);
+  transform-origin: left;
+  animation: unlock-drain 4s 350ms linear forwards;
+}
+@keyframes unlock-slide { from { transform: translateX(calc(100% + 32px)); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes unlock-drain { to { transform: scaleX(0) } }

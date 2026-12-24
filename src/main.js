@@ -6,7 +6,8 @@ import { FpsCounter } from './ui/FpsCounter.js'
 document.title = gameConfig.title
 const viewport = document.querySelector('#viewport')
 // Vite can serve different module URLs for the same entry during development.
-viewport.game ??= new Game(viewport, new FpsCounter(document.querySelector('#counter')))
+const sounds = import.meta.glob('./assets/audio/*.wav', { eager:true, query:'?url', import:'default' })
+viewport.game ??= new Game(viewport, new FpsCounter(document.querySelector('#counter')), sounds)
 export const game = viewport.game
 game.start()
 

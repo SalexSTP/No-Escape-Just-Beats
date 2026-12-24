@@ -7,10 +7,10 @@ const controls = [
   ['P', 'Pause'], ['Esc', 'Release mouse / Pause'],
 ]
 
-const achievements = [
+export const achievements = [
   ['wasted', 'Wasted', "Destroy Mr. X's GTA collection."],
   ['hit', 'Certified Hit', 'Distract Mr. X with music five times.'],
-  ['speed', 'Speedrunner', 'Escape the basement in under two minutes.'],
+  ['speed', 'Speedrunner', 'Escape the basement within 90 seconds.'],
   ['swim', 'Swimming Lessons', 'Escape the basement during the flood.'],
   ['ghost', 'Ghost Producer', 'Escape the house without being detected.'],
   ['lore', 'The Lore Expert', 'Discover all story notes.'],
@@ -24,7 +24,7 @@ export function awardEscape(escape) {
   const saved = readData(key)
   const progress = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}
   const unlocked = []
-  if (escape.elapsed < 120 && !progress.speed) unlocked.push('speed')
+  if (escape.elapsed <= 90 && !progress.speed) unlocked.push('speed')
   if (escape.flooded && !progress.swim) unlocked.push('swim')
   if (unlocked.length) {
     for (const id of unlocked) progress[id] = true

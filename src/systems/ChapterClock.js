@@ -1,16 +1,19 @@
-const limit = 300000
+export const basementSeconds = 180
 const floodLimit = 30000
 
 export function initialClock(flooded = false) {
-  return { started:false, elapsed:0, remaining:300, floodRemaining:flooded ? 30 : null }
+  return { started:false, elapsed:0, remaining:basementSeconds, floodRemaining:flooded ? 30 : null }
 }
 
-export function validClock(data, flooded) {
+export function validClock(data, flooded, legacy = false) {
   if (!data || typeof data.started !== 'boolean') return false
   const { elapsed, remaining, floodRemaining } = data
   const precise = seconds => Number.isFinite(seconds) && Math.abs(Math.round(seconds*1000)/1000-seconds) < 1e-9
+  const budget = legacy ? 300 : data.legacyBudget ?? basementSeconds
+  if (!precise(budget) || budget < basementSeconds || budget > 300 ||
+    remaining > (legacy ? 300 : basementSeconds) || (!data.started && !legacy && budget !== basementSeconds)) return false
   if (!precise(elapsed) || !precise(remaining) || elapsed < 0 || remaining <= 0 ||
-    Math.abs(elapsed + remaining - 300) > 0.000001 || (!data.started && elapsed !== 0)) return false
+    Math.abs(elapsed + remaining - budget) > 0.000001 || (!data.started && elapsed !== 0)) return false
   if (!flooded) return floodRemaining === null
   return precise(floodRemaining) && floodRemaining > 0 && floodRemaining <= 30 &&
     30 - floodRemaining <= elapsed + 0.000001
@@ -27,6 +30,7 @@ export class ChapterClock {
   outcome = null
 
   constructor(data = initialClock(), now = () => performance.now()) {
+    this.limit = Math.round((data.legacyBudget ?? basementSeconds) * 1000)
     this.now = now
     this.started = data.started
     this.elapsedMs = Math.round(data.elapsed * 1000)
@@ -34,12 +38,14 @@ export class ChapterClock {
   }
 
   get elapsed() { return this.elapsedMs / 1000 }
-  get remaining() { return (limit - this.elapsedMs) / 1000 }
+  get remaining() { return (this.limit - this.elapsedMs) / 1000 }
   get floodRemaining() { return this.floodAt === null ? null : (this.floodAt-this.elapsedMs)/1000 }
 
   snapshot() {
     const { started, elapsed, remaining, floodRemaining } = this
-    return { started, elapsed, remaining, floodRemaining }
+    const data = { started, elapsed, remaining, floodRemaining }
+    if (this.limit !== basementSeconds * 1000) data.legacyBudget = this.limit / 1000
+    return data
   }
 
   resume() {
@@ -56,11 +62,11 @@ export class ChapterClock {
   tick() {
     if (this.anchor === null) return this.outcome
     const now = Math.max(this.anchor, Math.floor(this.now()))
-    const deadline = Math.min(limit, this.floodAt ?? Infinity)
+    const deadline = Math.min(this.limit, this.floodAt ?? Infinity)
     this.elapsedMs = Math.min(deadline, this.elapsedMs + now - this.anchor)
     this.anchor = now
     if (this.elapsedMs === deadline) {
-      this.outcome = deadline === limit ? 'timeout' : 'flooded'
+      this.outcome = deadline === this.limit ? 'timeout' : 'flooded'
       this.anchor = null
     }
     return this.outcome
@@ -76,6 +82,6 @@ export class ChapterClock {
     if (this.anchor === null || this.tick()) return null
     this.anchor = null
     this.outcome = 'escaped'
-    return { ...this.snapshot(), flooded:this.floodAt !== null, grace:(limit-this.elapsedMs+60000)/1000 }
+    return { ...this.snapshot(), flooded:this.floodAt !== null, grace:(this.limit-this.elapsedMs+60000)/1000 }
   }
 }

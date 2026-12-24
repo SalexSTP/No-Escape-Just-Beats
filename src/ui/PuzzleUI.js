@@ -153,7 +153,10 @@ export class PuzzleUI {
       const point = this.aim(e).intersectPlane(table, new Vector3())
       if (!point || !d.origin) return
       const offset = point.sub(d.origin)
-      d.moved ||= Math.hypot(e.clientX-d.downX,e.clientY-d.downY) >= 5
+      if (!d.moved && Math.hypot(e.clientX-d.downX,e.clientY-d.downY) >= 5) {
+        d.moved = true
+        this.session.sound?.cue('paper',0.28)
+      }
       if (!d.moved) return
       d.part.position.set(MathUtils.clamp(d.start.x + offset.x,-1.03,0.02), 0.019,
         MathUtils.clamp(d.start.z + offset.z,0.207,0.3))
@@ -216,6 +219,7 @@ export class PuzzleUI {
       const part = this.rowPart(index)
       if (!base.has(part)) base.set(part,part.position.clone())
     }
+    if (index !== null && index !== this.selected) this.session.sound?.cue(this.id === 1 ? 'fuse' : 'lift',0.32)
     this.selected = index
     const start = new Map([...base.keys()].map(part => [part,part.position.clone()]))
     this.motion = { base, start, time:0 }
@@ -228,6 +232,7 @@ export class PuzzleUI {
     const other = this.rowPart(last)
     if (!m.base.has(other)) m.base.set(other,other.position.clone())
     m.start.set(other,other.position.clone())
+    if (this.id === 5) this.session.sound?.cue('slide',0.26)
     m.swap = [first,last]
     this.animateRow(0)
   }
@@ -280,9 +285,15 @@ export class PuzzleUI {
       world.display(this.p.solved(10) ? 'ACCESS GRANTED' : this.p.state.floodTriggered ? 'FLOOD ALARM' : message === 'Enter four digits.' ? '––––' : message)
       return
     }
-    if (key === 'CLEAR' || key === 'Delete') this.entry = ''
+    if (key === 'CLEAR' || key === 'Delete') {
+      this.entry = ''
+      this.session.sound?.cue('clear',0.25)
+    }
     else if (key === 'Backspace') this.entry = this.entry.slice(0,-1)
-    else if (/^\d$/.test(key) && this.entry.length < 4) this.entry += key
+    else if (/^\d$/.test(key) && this.entry.length < 4) {
+      this.entry += key
+      this.session.sound?.cue('digit',0.3)
+    }
     world.display(this.entry.padEnd(4,'–'))
   }
 
@@ -328,13 +339,11 @@ export class PuzzleUI {
     this.evidence?.layers.set(0)
     this.evidence = null
     this.session.world.sync()
-    this.session.game.audio.staticLevel(0)
     this.camera = null
   }
 
   dispose() {
     this.cancel()
-    this.session.game.audio.staticLevel(0)
     this.events.dispose()
   }
 }

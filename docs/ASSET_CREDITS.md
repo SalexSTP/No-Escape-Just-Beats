@@ -13,7 +13,7 @@ Original procedural work in this repository uses Three.js (MIT), including Lathe
 
 - ShelfToys.js builds the plush patterns, bow, paw pads, die-cast car bodies, curved glazing and stacker.
 - ExitAndRug.js and Architecture.js build the folded steel door channels, hinges, curved pull and cast radiator.
-- Electrical.js, Workbench.js and Music.js build the task light, cell markings, tool grips, drawers, wound reel, radio hardware and meter artwork.
+- Electrical.js, Workbench.js and Music.js build the task light, mains plug, tool grips, drawers, wound reel, radio hardware and meter artwork.
 - Materials.js generates the enamel, brushed stock, cast finish, wood grain and textile patterns. BuildKit.js aligns timber grain and combines static decorative meshes.
 
 ### Phase 05.4.1 · Weathering
@@ -32,3 +32,7 @@ Weathering.js generates the damp concrete, mineral traces, worn green paint, flo
 Keep registered root IDs, child pivots and collision volumes stable when replacing art.
 
 For each future asset, record the local filename, creator, source URL, license and version, required attribution, permission evidence if applicable and any modifications before distribution.
+
+## Phase 06.2 · Basement sound
+
+The [audio manifest](AUDIO_MANIFEST.md) lists the original effects and ambience created for this project with OpenAI Sound. No third-party sample library was used. Generated output is subject to the applicable OpenAI terms. The radio track has not been supplied or licensed here.

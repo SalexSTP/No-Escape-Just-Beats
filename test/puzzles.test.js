@@ -69,11 +69,10 @@ test('1000 layouts can be solved from the recorded clues, including leading zero
       assert.ok(p.open(id))
       if (id === 1) arrange(p, s.fuses, c.fuses)
       if (id === 2) {
-        for(const [item,field] of [['batteries','installed'],['paper','placed']]){
-          p.collect(item)
-          assert.equal(p.consume(item,field),false)
-          p.equip(items[item].id);assert.ok(p.consume(item,field))
-        }
+        p.collect('paper')
+        assert.equal(p.consume('paper','placed'),false)
+        p.equip(items.paper.id)
+        assert.ok(p.consume('paper','placed'))
         p.toggle()
       }
       if (id === 3) {

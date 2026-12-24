@@ -26,12 +26,12 @@ export function validPuzzles(s, inventory, door) {
   if (!subset(inventory, Object.values(items).map(item => item.id))) return false
   const done = id => s.solved.includes(id)
   const has = key => inventory.includes(items[key].id)
-  if (![s.power,s.installed,s.inserted,s.placed].every(v => typeof v === 'boolean')) return false
+  if (![s.power,s.inserted,s.placed].every(v => typeof v === 'boolean')) return false
   if (s.equipped !== null && !inventory.includes(s.equipped)) return false
-  if (has('batteries') && s.installed || has('paper') && s.placed || has('key') && s.inserted) return false
-  if ((has('key') || s.inserted) && !done(5) || s.power && (!done(1) || !s.installed)) return false
+  if (has('paper') && s.placed || has('key') && s.inserted) return false
+  if ((has('key') || s.inserted) && !done(5) || s.power && !done(1)) return false
   if (s.power && s.placed && !done(2)) return false
-  if (done(2) && (!s.placed || !s.installed) || done(6) && !s.inserted) return false
+  if (done(2) && !s.placed || done(6) && !s.inserted) return false
   for (const puzzle of puzzles) if (done(puzzle.id) && !puzzle.requires.every(done)) return false
   const c = s.config
   if (!permutation(s.fuses, colors) || done(1) !== same(s.fuses, c.fuses) ||

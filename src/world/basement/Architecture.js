@@ -176,11 +176,18 @@ function castRadiator(north,k,copper) {
 
 export function lights(scene, k) {
   const { box, cylinder, iron, glow } = k
-  scene.add(new T.HemisphereLight(0xffeddb, 0x75657b, 0.46))
-  function point(color, pos, output, range) {
+  const ambient = new T.HemisphereLight(0xffeddb, 0x75657b, 0.46)
+  scene.add(ambient)
+  const circuits = []
+  const diffusers = []
+  function fixture(mesh) {
+    diffusers.push({ mesh, lit: mesh.material })
+  }
+  function point(color, pos, output, range, mains = true) {
     const light = new T.PointLight(color, output, range)
     light.position.set(...pos)
     scene.add(light)
+    if (mains) circuits.push(light)
   }
   // Static room. Re-render the single shadow map only when quality changes.
   const key = new T.SpotLight(0xffd49a, 16, 8, 1.33, 0.32, 2)
@@ -195,14 +202,30 @@ export function lights(scene, k) {
   scene.add(key, key.target)
   cylinder(scene, 0.09, 0.13, [0, 2.535, 0], iron)
   cylinder(scene, 0.334, 0.115, [0, 2.443, 0], iron, null, 0.17)
-  cylinder(scene, 0.315, 0.03, [0, 2.375, 0], glow(0xffedbc))
+  fixture(cylinder(scene, 0.315, 0.03, [0, 2.375, 0], glow(0xffedbc)))
   point(0xffbc75, [-1.54, 1.337, -2.385], 1.05, 2.85)
-  point(0x8db7ff, [2.8, 1.85, -0.3], 5.2, 4.6)
+  point(0x8db7ff, [2.8, 1.85, -0.3], 5.2, 4.6, false)
   point(0xffb873, [0, 2.04, 2.34], 3.6, 3.7)
   point(0xffcd86, [0, 2.04, -2.22], 2.8, 3.1)
   for (const z of [-2.78, 2.78]) {
     box(scene, [0.86, 0.075, 0.22], [0, 2.24, z], iron, 0.024)
-    box(scene, [0.77, 0.039, 0.17], [0, 2.184, z], glow(0xffedbd), 0.015)
+    fixture(box(scene, [0.77, 0.039, 0.17], [0, 2.184, z], glow(0xffedbd), 0.015))
   }
-  return key
+  circuits.push(key)
+  const unlit = k.material('plastic',0x999b98)
+  const reflection = scene.environmentIntensity
+  let powered
+  function setPower(on) {
+    if (powered === on) return
+    powered = on
+    for (const light of circuits) light.visible = on
+    for (const {mesh,lit} of diffusers) mesh.material = on ? lit : unlit
+    ambient.color.setHex(on ? 0xffeddb : 0xb2cfff)
+    ambient.groundColor.setHex(on ? 0x75657b : 0x647591)
+    ambient.intensity = on ? 0.46 : 0.39
+    scene.environmentIntensity = on ? reflection : reflection * 0.55
+    key.shadow.needsUpdate = true
+  }
+  setPower(false)
+  return { key, setPower }
 }

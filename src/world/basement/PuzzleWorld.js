@@ -150,11 +150,10 @@ export class PuzzleWorld {
     socket.prompt = 'Winding socket'
     socket.puzzle = 6
     targets.set('toys.socket',socket)
-    for (const [id,item] of [['electrical.batteries','batteries'],['toys.blankPaper','paper'],['toys.windingKey','key']]) {
+    for (const [id,item] of [['toys.blankPaper','paper'],['toys.windingKey','key']]) {
       link(id,items[item].name,()=>puzzles.collect(item))
     }
-    link('electrical.cap','Battery compartment',()=>puzzles.consume('batteries','installed'))
-    link('electrical.switch','Switch',()=>{ if (!puzzles.toggle()) session.game.audio.cue('tick') })
+    link('electrical.switch','Switch',()=>{ puzzles.toggle(); session.sound?.cue('switch',0.32) })
     link('electrical.tray','Inspection plate',()=>{
       if(puzzles.state.placed) session.openDevice(0,this.paper)
       else puzzles.consume('paper','placed')
@@ -216,13 +215,12 @@ export class PuzzleWorld {
       const socket = root('electrical.panel').getObjectByName('socket.' + colors[i])
       if (fuse.parent !== socket) socket.add(fuse)
     }
+    room.setPower(p.solved(1))
     if (p.solved(1)) scene.getObjectByName('powerLED').material.color.setHex(0x62ff91)
-    targets.get('electrical.cap').enabled = !s.installed
     this.light.intensity = s.power ? 1.65 : 0
     this.emitter.material.emissive.setHex(s.power ? 0x983aff : 0)
     this.rockerTarget = s.power ? -0.17 : 0.17
     if (instant) root('electrical.switch').rotation.x = this.rockerTarget
-    root('electrical.batteries').visible = !p.has('batteries') && !s.installed
     root('toys.blankPaper').visible = !p.has('paper') && !s.placed
     this.paper.visible = s.placed
     this.star.visible = p.solved(6)
@@ -258,12 +256,12 @@ export class PuzzleWorld {
     })
 
     room.door.locked = !p.solved(10)
+    for (let i = 0; i < 3; i++) {
+      const lens = scene.getObjectByName('status' + (i - 1)).material
+      lens.emissive.setHex(!room.door.locked ? 0x62ff91 : i < s.attempts ? 0xff2416 : 0)
+    }
     if (!room.door.locked) {
       print(root('exit.display'), 'ACCESS GRANTED', '#122412', '#80ff87')
-      const led = scene.getObjectByName('status-1')
-      led.material.color.setHex(0x62ff91)
-      led.position.x = 0.07
-      scene.getObjectByName('status1').position.x = -0.07
       room.door.target.prompt = room.door.angle ? 'Close door' : 'Open door'
     }
     if (instant) {
@@ -332,6 +330,7 @@ export class PuzzleWorld {
       if (value === 1 || !puzzles.solved(id)) continue
       const t = session.game.settings.values.reduced ? 1 : Math.min(1, value + dt * 1.85)
       if (this.pose(id, t) === false) continue
+      if (value !== t) session.sound?.pose(id,value,t)
       this.motion.set(id, t)
       session.scene.updateMatrixWorld()
       room.key.shadow.needsUpdate = true
@@ -343,7 +342,6 @@ export class PuzzleWorld {
         const map = this.scope.material.map
         const {width,height} = map.image, ctx = map.image.getContext('2d')
         const signal = 1 / (1 + Math.abs(puzzles.state.radio - puzzles.state.config.fm) * 0.3)
-        session.game.audio.staticLevel(1 - signal)
         ctx.fillStyle='#18261c';ctx.fillRect(0,0,width,height)
         ctx.strokeStyle='#c1e19a';ctx.lineWidth=2;ctx.beginPath()
         for(let x=0;x<width;x+=3){

@@ -39,7 +39,7 @@ async function setup(t) {
 test('every visible station target is reachable from a collision-free child eye position', async t => {
   const { player, targets, ray } = await setup(t)
   const required = {
-    electrical: 'panel fuse.red fuse.blue fuse.yellow diagram cap switch tray batteries',
+    electrical: 'panel fuse.red fuse.blue fuse.yellow diagram switch tray',
     music: 'radio radio.tuningDial note.fragment1 note.fragment2 note.fragment3',
     toys: 'block1 block2 block3 block4 blockSlots sequenceNote hiddenCompartment windingKey musicBox blankPaper',
     storage: 'cabinet padlock countingNote mirror reversedClue',

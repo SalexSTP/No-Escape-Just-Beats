@@ -1,3 +1,4 @@
+import { AchievementNotifications } from '../ui/AchievementNotifications.js'
 import { SaveManager } from '../systems/SaveManager.js'
 import { PlaySession } from './PlaySession.js'
 import { PerspectiveCamera, Scene } from 'three'
@@ -18,7 +19,8 @@ export class Game {
   state = new GameState()
   saves = new SaveManager()
 
-  constructor(viewport, fpsCounter) {
+  constructor(viewport, fpsCounter, sounds) {
+    this.sounds = sounds
     this.viewport = viewport
     this.fpsCounter = fpsCounter
     this.errorMessage = document.querySelector('#game-error')
@@ -33,7 +35,10 @@ export class Game {
     this.state.startSession()
     this.errorMessage.hidden = true
     this.events = new EventManager()
-    this.audio = new AudioManager()
+    this.audio = new AudioManager(this.sounds)
+    this.events.listen(this.viewport,'basement-audio',({detail})=>{
+      if (detail.type === 'achievement-unlocked') this.audio.play('award',0.34)
+    })
     this.assets = new AssetManager()
     this.renderer = new Renderer(this.viewport)
     this.scene = new Scene()
@@ -47,6 +52,7 @@ export class Game {
     if (this.physics !== physics) return
     this.environment = createMenuEnvironment(this.scene, physics, this.renderer.webgl)
     this.settings = new SettingsManager(matchMedia('(prefers-reduced-motion: reduce)').matches)
+    this.notifications = new AchievementNotifications(this)
     this.applySettings()
     this.loop = new GameLoop({
       fixedUpdate: dt => {
@@ -93,7 +99,7 @@ export class Game {
     const values = this.settings.values
     document.documentElement.classList.toggle('reduced', values.reduced)
     this.fpsCounter.setEnabled(values.fps)
-    for (const channel of ['master', 'music', 'effects']) {
+    for (const channel of ['master', 'music', 'effects', 'ambience']) {
       this.audio.setVolume(channel, values[channel] / 100)
     }
     this.audio.setMuted(values.muted)
@@ -165,6 +171,7 @@ export class Game {
     this.menu?.dispose()
     this.menu = null
     this.scale = null
+    this.notifications?.dispose()
     this.events?.dispose()
     this.audio?.dispose()
     const released = new Set()

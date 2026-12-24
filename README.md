@@ -1,6 +1,6 @@
 # No Escape, Just Beats
 
-Development build 0.6.0 of a desktop first-person escape comedy. Chapter I opens in Mr. X’s 7 × 6 × 2.6 m residential basement. Solve [ten interconnected puzzles](docs/BASEMENT_PUZZLES.md) in any order their clues permit. You have five minutes from the moment you gain control. The third incorrect four-digit code starts a simultaneous 30-second flood countdown. Both clocks run while you read clues, manage inventory or use devices. Pause and hidden tabs freeze them.
+Development build 0.6.2 of a desktop first-person escape comedy. Chapter I opens in Mr. X’s 7 × 6 × 2.6 m residential basement. Solve [ten interconnected puzzles](docs/BASEMENT_PUZZLES.md) in any order their clues permit. You have three minutes from the moment you gain control. The third incorrect four-digit code starts a simultaneous 30-second flood countdown. Both clocks run while you read clues, manage inventory or use devices. Pause and hidden tabs freeze them.
 
 ## Run locally
 
@@ -34,13 +34,13 @@ Tests use the Node test runner. Vite writes a deployable static site into `dist/
 7. A confirmed **Restart** resets the room and inventory for the same character with a fresh layout and a full clock. **New Game** asks before replacing an existing run. Cancel or go back from character selection to keep your save. Replacement happens only after you start the new run and the room loads successfully.
 
 8. After entering the correct code, back away from the swing of the door. Press E on the door and walk through before either clock expires. The chapter screen records active escape time, time left and the future house grace period (time left plus 60 seconds). The house is not playable yet.
-9. **Try Again** after either failure keeps your character and generates new puzzles. Only a physical escape unlocks **Speedrunner** (under 120 active seconds) or **Swimming Lessons** (during a flood).
+9. **Try Again** after either failure keeps your character and generates new puzzles. Only a physical escape unlocks **Speedrunner** (within 90 active seconds) or **Swimming Lessons** (during a flood).
 
 Both characters stand 1.25 m tall with eyes at 1.15 m. Crouching lowers the capsule to 0.80 m and the eyes to 0.70 m. Both use a 0.20 m radius.
 
 ## Local saves
 
-One active run is saved in `nejb.save.activeRun` silently on start, every five active seconds (every second during a flood), on pause and before returning to the studio. Hiding or leaving the page also triggers a save where possible. Settings and achievements remain separate. Schema 6 checkpoints puzzle changes, items, device closures and both clocks. Schema 4 and 5 saves receive full initial time budgets. The saved clock stays frozen while the game is closed or waiting for mouse capture. Both endings remove the active slot. The most recent successful handoff is kept separately in nejb.chapter1.escaped. Older saves require a new game. An incompatible slot stays intact until a new run is successfully saved.
+One active run is saved in `nejb.save.activeRun` silently on start, every five active seconds (every second during a flood), on pause and before returning to the studio. Hiding or leaving the page also triggers a save where possible. Settings and achievements remain separate. Schema 7 checkpoints puzzle changes, items, device closures and both clocks. Schema 6 saves keep elapsed time and the flood deadline, with at most 180 seconds left on the main clock. Untimed schema 4 and 5 saves receive full initial time budgets. The saved clock stays frozen while the game is closed or waiting for mouse capture. Both endings remove the active slot. The most recent successful handoff is kept separately in nejb.chapter1.escaped. Older saves require a new game. An incompatible slot stays intact until a new run is successfully saved.
 
 Use the same browser profile and origin, including the port. Private browsing, clearing site data, storage restrictions or a full quota can prevent recovery. A forced shutdown may skip the last save. If saving fails, the game warns you before leaving without saving. A damaged or incompatible save disables Continue Run. You can still start a new game. See the [save format and recovery rules](docs/GAME_DESIGN.md#active-run-format).
 
@@ -50,13 +50,13 @@ Use P for pause in fullscreen. Escape also pauses or releases the pointer, and t
 
 Gameplay uses physical key codes and ignores commands modified by Ctrl, Meta or Alt. System and browser shortcuts still apply. In menus, Tab moves focus normally.
 
-Inventory contains only owned objects. Click the selected item again to put it away. No journal records digits or calculates the exit code. Revisit the physical clues as needed. The fixed red UV lamp has separate E targets for the battery compartment, switch and inspection plate.
+Inventory contains only owned objects. Click the selected item again to put it away. No journal records digits or calculates the exit code. Revisit the physical clues as needed. Solving the fuses restores warm room lighting and supplies the permanently plugged-in UV lamp. Use E separately on the inspection plate and rocker switch.
 
 Left-click a paper fragment for one clockwise quarter turn. Drag to place it. Drag around the radio knob or winding key to turn it. The FM dial covers 87.5–108.0 MHz in 0.1 MHz steps. Keep the receiver steady for 1.5 seconds to lock a station. Drag the mirror horizontally or the lock wheels vertically. The optional FPS display remains available in Graphics.
 
 ## Technology and layout
 
-Vanilla JavaScript ES modules, HTML, CSS, native DOM events and Vite. Three.js renders the scene. Rapier uses a fixed 60 Hz step for the character controller. The audio foundation uses Three.js and Web Audio. Barlow Condensed is packaged locally via Fontsource.
+Vanilla JavaScript ES modules, HTML, CSS, native DOM events and Vite. Three.js renders the scene. Rapier uses a fixed 60 Hz step for the character controller. Three.js and Web Audio mix positional effects, music and ambience. Audio settings include mute, separate volume sliders and optional final-ten-second ticking. See the [audio manifest](docs/AUDIO_MANIFEST.md) for all effects and the missing Basement Frequency track. Barlow Condensed is packaged locally via Fontsource.
 
 - `index.html`, `src/main.js` and `src/styles/` provide the page and startup code.
 - `src/core/` coordinates rendering, state, simulation, events, assets and audio.

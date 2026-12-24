@@ -5,7 +5,7 @@ import { doorId } from './Layout.js'
 import { flat, front } from './BuildKit.js'
 
 export function securityDoor(scene, south, k, world, interactions, inspect) {
-  const { box, solid, cylinder, iron, steel, black, label, material, group, glow, register } = k
+  const { box, solid, cylinder, iron, steel, black, label, material, group, register } = k
   for (const sign of [-1, 1]) solid(south, [0.08, 2.12, 0.245], [sign * 0.55, 1.06, -0.07], iron, 0.006)
   solid(south, [1.18, 0.08, 0.245], [0, 2.16, -0.07], iron, 0.006)
   // InteractiveDoor's pivot is in world space. Decorate the north face in local coordinates.
@@ -81,9 +81,12 @@ export function securityDoor(scene, south, k, world, interactions, inspect) {
   const display = label(pad, 0.212, 0.064, [0, 0.151, 0.056], 'LOCKED', '#171714', '#ffaf45')
   register(display, 'exit.display', 'Keypad display', 'LOCKED. No entry has been made.', 'display')
   const indicators = group(pad, [0, 0.091, 0.055])
-  register(indicators, 'exit.statusLights', 'Lock indicators', 'The red lock indicator is lit.', 'indicator')
+  register(indicators, 'exit.statusLights', 'Lock indicators', '', 'indicator')
   box(indicators, [0.207, 0.029, 0.006], [0, 0, 0], black)
-  for (let i = -1; i <= 1; i++) cylinder(indicators, 0.01, 0.007, [i * 0.07, 0, 0.005], i === -1 ? glow(0xff3527) : iron, front).name = 'status' + i
+  for (let i = -1; i <= 1; i++) {
+    const lens = material('plastic',0x222522).clone()
+    cylinder(indicators, 0.01, 0.007, [i * 0.07, 0, 0.005], lens, front).name = 'status' + i
+  }
   for (const [i, key] of ['1','2','3','4','5','6','7','8','9','CLEAR','0','ENTER'].entries()) {
     const x = (i % 3 - 1) * 0.077, y = 0.033 - Math.floor(i / 3) * 0.067
     const button = group(pad, [x, y, 0.064])

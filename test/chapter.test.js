@@ -18,8 +18,8 @@ function timer(data) {
 test('begin, suspension, reopen and long frames consume only active milliseconds',()=>{
   const {clock,advance}=timer()
   advance(90000)
-  assert.deepEqual(clock.snapshot(),{started:false,elapsed:0,remaining:300,floodRemaining:null})
-  assert.equal(formatTime(clock.remaining),'05:00')
+  assert.deepEqual(clock.snapshot(),{started:false,elapsed:0,remaining:180,floodRemaining:null})
+  assert.equal(formatTime(clock.remaining),'03:00')
   clock.resume()
   for(let i=0;i<1000;i++) advance(7)
   clock.resume()
@@ -31,7 +31,7 @@ test('begin, suspension, reopen and long frames consume only active milliseconds
   next.advance(900000)
   assert.deepEqual(next.clock.snapshot(),clock.snapshot())
   next.clock.resume()
-  next.advance(227750)
+  next.advance(107750)
   assert.equal(formatTime(next.clock.remaining),'01:00')
   assert.equal(next.advance(60000),'timeout')
   assert.equal(next.clock.remaining,0)
@@ -63,18 +63,18 @@ test('inventory and puzzle states keep running, pause and hidden tabs suspend bo
   now+=1500
   session.update(0.01)
   assert.equal(clock.floodRemaining,21)
-  assert.equal(clock.remaining,291)
+  assert.equal(clock.remaining,171)
 })
 
 test('earliest deadline wins across a stall, with main timeout winning exact ties',()=>{
-  for(const [start,expected] of [[269999,'flooded'],[270000,'timeout'],[270001,'timeout']]){
+  for(const [start,expected] of [[149999,'flooded'],[150000,'timeout'],[150001,'timeout']]){
     const {clock,advance}=timer()
     clock.resume()
     advance(start)
     clock.flood()
     assert.equal(advance(46000),expected)
     assert.equal(advance(5000),expected)
-    assert.equal(clock.elapsed,Math.min(300,start/1000+30))
+    assert.equal(clock.elapsed,Math.min(180,start/1000+30))
     assert.equal(clock.escape(),null)
   }
 })
@@ -101,7 +101,7 @@ test('third wrong entry starts one flood, reload and later attempts preserve its
   const data=clock.snapshot()
   assert.ok(validClock(data,true))
   assert.ok(!validClock(data,false))
-  assert.ok(!validClock({...data,remaining:299},true))
+  assert.ok(!validClock({...data,remaining:179},true))
   const next=timer(data)
   assert.equal(waterHeight(next.clock.floodRemaining),0.84)
   next.clock.resume()
@@ -112,7 +112,7 @@ test('third wrong entry starts one flood, reload and later attempts preserve its
 test('a correct flooded keypad unlock leaves time running until the open doorway is crossed',()=>{
   const {clock,advance}=timer()
   clock.resume()
-  advance(190000)
+  advance(70000)
   clock.flood()
   const state=initialState()
   state.solved=[1,2,3,4,5,6,7,8,9]
@@ -161,12 +161,43 @@ test('only threshold achievements unlock and each event fires once',async t=>{
     if(original) Object.defineProperty(globalThis,'localStorage',original)
     else delete globalThis.localStorage
   })
-  awardEscape({elapsed:120,flooded:false})
+  awardEscape({elapsed:90.001,flooded:false})
   assert.deepEqual(events,[])
-  awardEscape({elapsed:119.999,flooded:true})
+  awardEscape({elapsed:90,flooded:true})
   awardEscape({elapsed:20,flooded:true})
   assert.deepEqual(events,['speed','swim'])
   assert.deepEqual(JSON.parse(record),{lore:true,speed:true,swim:true})
+})
+
+test('achievement cards queue audio and respect reduced motion',async t=>{
+  const {AchievementNotifications}=await import('../src/ui/AchievementNotifications.js')
+  const {EventManager}=await import('../src/core/EventManager.js')
+  const events=new EventManager()
+  const viewport=new EventTarget()
+  const settings={values:{reduced:false}}
+  const audio=[]
+  viewport.addEventListener('basement-audio',e=>audio.push(e.detail))
+  let card
+  const region={replaceChildren:child=>{card=child}}
+  globalThis.document=Object.assign(new EventTarget(),{
+    querySelector:()=>region, createElement:()=>({remove(){card=undefined}}),
+  })
+  t.after(()=>{events.dispose();delete globalThis.document})
+  const delays=[]
+  t.mock.method(globalThis,'setTimeout',(callback,delay)=>{delays.push({callback,delay})})
+  const notifications=new AchievementNotifications({events,viewport,settings})
+  for(const id of ['speed','swim']) document.dispatchEvent(new CustomEvent('achievement-unlocked',{detail:{id}}))
+  assert.match(card.innerHTML,/Speedrunner/)
+  assert.deepEqual(audio,[{type:'achievement-unlocked',id:'speed'}])
+  assert.equal(delays[0].delay,4700)
+  settings.values.reduced=true
+  delays[0].callback()
+  assert.match(card.innerHTML,/Swimming Lessons/)
+  assert.deepEqual(audio[1],{type:'achievement-unlocked',id:'swim'})
+  assert.equal(delays[1].delay,4000)
+  delays[1].callback()
+  assert.equal(card,undefined)
+  notifications.dispose()
 })
 
 test('Try Again regenerates the same character with new puzzles and no elapsed time',async()=>{
@@ -187,7 +218,7 @@ test('Try Again regenerates the same character with new puzzles and no elapsed t
   assert.deepEqual(state.solved,[])
   assert.equal(state.attempts,0)
   assert.equal(state.floodTriggered,false)
-  assert.equal(new ChapterClock().remaining,300)
+  assert.equal(new ChapterClock().remaining,180)
 })
 
 test('water follows the saved clock, ignores raycasts and respects reduced motion',async()=>{
@@ -234,7 +265,7 @@ test('expired puzzle input closes once and retires the run before the transition
     puzzles:{close(){}},flood:{update(){}},
   })
   clock.resume()
-  advance(300001)
+  advance(180001)
   session.checkTime()
   session.checkTime()
   session.fixedUpdate(1/60)

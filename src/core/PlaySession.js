@@ -1,3 +1,4 @@
+import { BasementAudio } from '../world/basement/BasementAudio.js'
 import { ChapterClock } from '../systems/ChapterClock.js'
 import { Flood } from '../world/basement/Flood.js'
 import { awardEscape } from '../ui/Collections.js'
@@ -56,6 +57,7 @@ export class PlaySession {
     this.held = new EquippedItemSystem(this)
     this.ui = new PuzzleUI(this)
     this.flood = new Flood(this)
+    this.sound = new BasementAudio(this)
     // Reject input that arrives after a deadline, even between animation frames.
     for (const type of ['keydown','pointerdown','pointermove','pointerup','wheel','click']) {
       this.ui.events.listen(document,type,event=>{
@@ -65,13 +67,10 @@ export class PlaySession {
     const listen = (type, handler) => this.ui.events.listen(this.puzzles, type, handler)
     listen('flood-threshold', () => {
       if (!this.clock.flood()) return
-      game.audio.cue('alarm')
       this.flood.audio('alarm')
       this.flood.flow(true,this.clock.floodRemaining)
       this.flood.update(this.clock.floodRemaining,this.camera,game.settings.values.reduced)
     })
-    listen('wrong-code', () => game.audio.cue('error'))
-    listen('puzzle-solved', ({ detail }) => game.audio.cue(({ 4: 'radio', 6: 'box' })[detail.id] ?? 'solved'))
     listen('change', () => {
       if (this.ended) return
       this.world.sync()
@@ -94,6 +93,10 @@ export class PlaySession {
 
   openDevice(id, root) {
     if (!this.active || id && !this.puzzles.open(id)) return
+    if (!id && (root === this.world.paper || root === this.world.sheet ||
+      ['electrical.diagram','toys.sequenceNote','storage.countingNote','center.sequenceNote'].some(name=>this.world.root(name) === root))) {
+      this.sound.cue('paper',0.28)
+    }
     this.ui.open(id, root)
     this.screen(State.PUZZLE, 'puzzle')
   }
@@ -113,6 +116,8 @@ export class PlaySession {
   }
 
   suspend() {
+    if (this.ended) return
+    this.sound?.pause()
     this.clock.pause()
     if (!this.checkTime()) return
     this.input.interrupt()
@@ -124,6 +129,7 @@ export class PlaySession {
 
   resumeVisible() {
     if (!this.chapterActive) return
+    this.sound?.resume()
     this.clock.resume()
     if (this.clock.floodRemaining !== null) this.flood.flow(true,this.clock.floodRemaining)
   }
@@ -145,6 +151,7 @@ export class PlaySession {
       this.flood.audio('end',outcome)
     }
     if (!game.saves.finish(escape ? snapshot(this) : run,escape)) game.menu.notify('Could not update the saved run. Check browser storage or other tabs.')
+    game.audio?.stopRoom(Boolean(escape))
     if (escape) awardEscape(escape)
     game.loop.pause()
     game.menu.chapterEnd(outcome,escape).catch(game.fail)
@@ -170,6 +177,7 @@ export class PlaySession {
   activate() {
     if (this.ended) return
     const first = !this.clock.started
+    this.sound?.resume()
     this.clock.resume()
     if (this.clock.floodRemaining !== null) this.flood.flow(true,this.clock.floodRemaining)
     this.game.loop.resetTiming()
@@ -186,6 +194,7 @@ export class PlaySession {
   screen(state, page) {
     if (this.ended) return
     if (state === State.PAUSED) {
+      this.sound?.pause()
       this.clock.pause()
       if (!this.checkTime()) return
       this.hud.timers.hidden = true
@@ -219,13 +228,16 @@ export class PlaySession {
     if (!this.chapterActive || !this.checkTime()) return
     if (this.active) {
       this.player.fixedUpdate(dt, this.input.keys)
+      this.sound?.step()
       const door = this.room.door
+      const previous = door.angle
       const moving = door.angle !== door.targetAngle
       if (moving) {
         door.step(dt, this.player.physics.collider)
         this.room.key.shadow.needsUpdate = true
         if (door.angle === door.targetAngle) this.save()
       }
+      this.sound?.door(door.angle-previous)
       this.physics.step()
       const { x, z } = this.player.physics.feet
       if (!door.locked && door.angle > 0 && Math.abs(x) < 0.32 && z >= 2.92) {
@@ -248,11 +260,13 @@ export class PlaySession {
     }
     this.held.update(dt)
     this.world.update(dt)
+    this.sound?.update()
     if (this.ui.rootObject) this.ui.update(dt)
     this.flood.update(this.clock.floodRemaining,this.camera,this.game.settings.values.reduced)
   }
 
   dispose() {
+    this.sound?.dispose()
     this.ui?.dispose()
     this.held?.dispose()
     this.input?.dispose()

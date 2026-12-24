@@ -1,4 +1,3 @@
-import { CylinderGeometry } from 'three'
 import { front, flat } from './BuildKit.js'
 
 import { workbench } from './Workbench.js'
@@ -105,39 +104,18 @@ export function electrical(north, k) {
     k.batchProp(unit)
   }
   for (let i = 0; i < 4; i++) ring(desk, 0.147 + i * 0.006, 0.009, [0.18, 0.009 + i * 0.014, -0.132], black, flat)
-  const cells = group(desk, [-0.32, 0.014, 0.255])
-  register(cells, 'electrical.batteries', 'Batteries', '', 'item')
-  const wrap = material('plastic', 0x18202d)
-  const stripe = new CylinderGeometry(0.01418,0.01418,0.046,12,1,true,Math.PI-0.8,1.6)
-  const print = k.ink('cell-print',256,512,(ctx,w,h)=>{
-    ctx.fillStyle = '#ece4ca'
-    ctx.textAlign = 'center'
-    ctx.font = 'bold 123px Arial'
-    ctx.fillText('+',w/2,112)
-    ctx.fillRect(69,h-71,118,17)
-    // The positive end points toward the viewer both on the bench and in hand.
-    ctx.translate(w/2,h/2)
-    ctx.rotate(Math.PI)
-    ctx.font = 'bold 88px Arial'
-    ctx.fillText('AA',0,30)
-  })
-  for (const x of [-0.016, 0.016]) {
-    const cell = group(cells, [x, 0, 0], front)
-    cylinder(cell, 0.014, 0.064, [0, 0, 0], wrap)
-    cylinder(cell, 0.014, 0.014, [0, 0.039, 0], brass)
-    cylinder(cell, 0.0136, 0.002, [0, -0.033, 0], steel)
-    k.turned(cell,[[0,0.046],[0.0138,0.046],[0.0132,0.048],[0.008,0.048],[0.007,0.047],
-      [0.005,0.047],[0.005,0.051],[0.004,0.052],[0,0.052]],[0,0,0],steel,null,20)
-    ring(cell,0.007,0.0007,[0,0.0477,0],black,flat)
-    ring(cell, 0.0139, 0.00055, [0, -0.026, 0], brass, flat)
-    k.mesh(cell,stripe,print,[0,0.003,0])
-  }
-  const cap = group(desk,[0.928,0.029,0.011])
-  register(cap,'electrical.cap','Battery compartment','','socket')
-  box(cap,[0.113,0.009,0.068],[0,0.004,0],black,0.004)
-  box(cap,[0.107,0.006,0.062],[0,0.010,0],iron,0.002)
-  label(cap,0.074,0.029,[0,0.0132,0],'2 × AA','#303536','#e7d9b7',flat)
-  for (const x of [-0.046,0.046]) cylinder(cap,0.004,0.002,[x,0.014,0],steel)
+  // Permanent mains lead. Both ends have molded strain relief.
+  const socket = group(desk,[1.055,0.245,-0.43])
+  box(socket,[0.126,0.154,0.023],[0,0,0.011],cream,0.008)
+  for (const y of [-0.06,0.06]) k.screw(socket,0,y,0.023,0.004)
+  cylinder(socket,0.045,0.006,[0,0,0.025],iron,front)
+  ring(socket,0.045,0.004,[0,0,0.028],cream)
+  cylinder(socket,0.037,0.046,[0,0,0.05],black,front,0.031)
+  cylinder(socket,0.013,0.031,[0,0,0.087],black,front,0.008)
+  cylinder(desk,0.011,0.038,[0.929,0.015,-0.149],black,front)
+  cord(desk,[[0.929,0.015,-0.163],[0.92,0.009,-0.202],[0.91,0.006,-0.25],
+    [0.944,0.006,-0.29],[1.028,0.009,-0.263],[1.063,0.043,-0.237],
+    [1.06,0.166,-0.248],[1.055,0.235,-0.292],[1.055,0.245,-0.33]],0.0055,black)
   const toggle = group(desk,[0.866,0.041,-0.054])
   box(desk,[0.046,0.007,0.061],[0.866,0.038,-0.054],iron,0.003)
   box(desk,[0.039,0.003,0.054],[0.866,0.041,-0.054],black,0.001)

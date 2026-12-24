@@ -1,4 +1,4 @@
-# Native DOM events · Phase 06
+# Native DOM events · Phase 06.2
 
 | Location | Native events | Purpose |
 | --- | --- | --- |
@@ -15,4 +15,6 @@
 
 EventManager tracks removal on session disposal. Delegated handlers resolve event.target.closest. Hover and scroll handlers use event.currentTarget. Menu and inventory keep normal keyboard focus. Device inputs run with movement and mouse look suspended. Click, double-click and contextmenu never open world devices. The radio ignores wheel events. PuzzleManager dispatches separate application CustomEvents for persistence and the one-shot alarm. They are distinct from the native events above.
 
-The viewport publishes basement-audio with a type and optional value for alarm, flow, rising, underwater and end. The document publishes achievement-unlocked with the new achievement ID after successful storage. Both are application CustomEvents.
+The viewport publishes basement-audio with a type and optional value for alarm, flow, rising, underwater and end. The document publishes achievement-unlocked with the new achievement ID after successful storage. The notification queue listens for this event and emits basement-audio on the viewport with type achievement-unlocked and the id when each card appears. Reading stored achievements emits neither event. Cards ignore pointer input and reduced motion disables the slides and countdown animation.
+
+The session binds PuzzleManager mechanism, item-collected, puzzle-solved, wrong-code and puzzle-closed events to BasementAudio. Actual movement and successful animation updates trigger footsteps and hinges. Trusted menu clicks unlock Web Audio. Pausing suspends the context, and session disposal releases voices and listeners.

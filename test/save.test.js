@@ -76,7 +76,7 @@ test('basement save restores crouched pose and orientation with the exit still l
   assert.deepEqual(manager.read(), {})
   assert.ok(manager.write(snapshot(first)))
   const data = manager.read().run
-  assert.equal(data.version, 6)
+  assert.equal(data.version, 7)
   assert.equal(data.environment, 'basement')
   assert.equal(data.characterId, 'girl')
   assert.deepEqual(data.inventory, [])
@@ -129,7 +129,7 @@ test('reject corrupt and incompatible data, preserve a valid slot on write failu
     assert.equal(memory.getItem(saveKey), malformed)
   }
   assert.ok(manager.write(valid))
-  for (const bad of [{ version: 7 }, { environment: 'unknown' }, { state: 'completed' },
+  for (const bad of [{ version: 8 }, { environment: 'unknown' }, { state: 'completed' },
     { characterId: 'constructor' }, { inventory: ['demo-tape'] }, { doors: {} }, { doors: { [doorId]: { locked: false } } },
     { player: { ...valid.player, pitch: NaN } }]) {
     assert.equal(validSave({ ...valid, ...bad }), false)
@@ -177,6 +177,8 @@ test('unlocked checkpoint restores physical props, inventory and the swung door 
   ]
   for (const id of mechanisms) assert.equal(world.targets.get(id).enabled,id !== 'storage.mirror',id)
   const checkCompleted = session => {
+    assert.deepEqual(lenses(session),[0x62ff91,0x62ff91,0x62ff91])
+    assert.equal(session.room.key.visible,true)
     const w = session.world
     for (const id of mechanisms) assert.equal(w.targets.get(id).enabled,false,id)
     for (const id of ['electrical.diagram','electrical.switch','electrical.tray','toys.sequenceNote',
@@ -207,9 +209,9 @@ test('unlocked checkpoint restores physical props, inventory and the swung door 
       c[row].forEach((value, i) => p.swap(i, s[row].indexOf(value)))
     }
     if (id === 2) {
-      for (const [item,field] of [['paper','placed'],['batteries','installed']]) {
-        p.collect(item); p.equip(items[item].id); p.consume(item,field)
-      }
+      p.collect('paper')
+      p.equip(items.paper.id)
+      p.consume('paper','placed')
       p.toggle()
     }
     if (id === 3) {
@@ -244,7 +246,7 @@ test('unlocked checkpoint restores physical props, inventory and the swung door 
   assert.ok(saves.write(snapshot(first)))
   const restored = await setup(t, saves.read().run)
   assert.deepEqual(restored.puzzles.state, s)
-  assert.ok(restored.puzzles.state.installed && restored.puzzles.state.inserted)
+  assert.ok(restored.puzzles.state.inserted)
   const view = restored.world
   assert.equal(view.emitter.visible, true)
   assert.equal(view.ink.visible, true)
@@ -277,7 +279,7 @@ test('unlocked checkpoint restores physical props, inventory and the swung door 
   assert.deepEqual(transition.puzzles,s)
 })
 
-test('Fixed lamp requires installed cells, fuses and manually placed paper', async t => {
+test('Fixed lamp requires mains power and manually placed paper', async t => {
   const { EquippedItemSystem } = await import('../src/inventory/EquippedItemSystem.js')
   function attach(session) {
     session.active = true
@@ -295,19 +297,14 @@ test('Fixed lamp requires installed cells, fuses and manually placed paper', asy
   const update = attach(first)
   const { puzzles:p, world:w } = first
   const use = id => w.targets.get('electrical.'+id).use()
-  use('batteries')
-  use('cap')
-  assert.ok(p.has('batteries') && !p.state.installed)
-  p.equip(items.batteries.id)
-  update()
-  use('cap')
-  update()
-  assert.ok(p.state.installed && !p.has('batteries'))
-  p.toggle()
+  assert.equal(first.room.key.visible,false)
+  assert.ok(!w.targets.has('electrical.cap') && !w.targets.has('electrical.batteries'))
+  use('switch')
   assert.equal(p.state.power,false)
   p.open(1)
   p.state.config.fuses.forEach((v,i) => p.swap(i,p.state.fuses.indexOf(v)))
   p.close()
+  assert.ok(first.room.key.visible && !p.state.power)
   use('switch')
   update()
   assert.ok(w.light.intensity > 0 && !p.solved(2))
@@ -330,6 +327,35 @@ test('Fixed lamp requires installed cells, fuses and manually placed paper', asy
   assert.ok(!next.world.ink.visible && next.puzzles.solved(2))
 })
 
+function lenses(session) {
+  const materials = [-1,0,1].map(n => session.scene.getObjectByName('status'+n).material)
+  assert.equal(new Set(materials).size,3)
+  return materials.map(m => m.emissive.getHex())
+}
+
+test('schema 6 caps long runs, keeps shorter deadlines and removes obsolete equipment', async t => {
+  const base = snapshot(await setup(t))
+  const memory = storage()
+  const saves = new SaveManager(()=>memory)
+  const id = 'basement.electrical.batteries'
+  for (const elapsed of [0,45.123,120,250.765,299.999]) {
+    const clock = { started:elapsed>0, elapsed, remaining:300-elapsed, floodRemaining:null }
+    const puzzles = {...base.puzzles, equipped:id, installed:false}
+    memory.setItem(saveKey,JSON.stringify({...base, version:6, puzzles, clock, inventory:[id]}))
+    const {run} = saves.read()
+    assert.deepEqual(run.inventory,[])
+    assert.equal(run.puzzles.equipped,null)
+    assert.ok(!('installed' in run.puzzles))
+    assert.deepEqual(run.puzzles.config,base.puzzles.config)
+    const timer = new ChapterClock(run.clock)
+    assert.equal(timer.elapsed,elapsed)
+    assert.equal(timer.remaining,Math.min(180,Math.round(clock.remaining*1000)/1000))
+    run.clock = timer.snapshot()
+    assert.ok(saves.write(run))
+    assert.deepEqual(saves.read().run.clock,run.clock)
+  }
+})
+
 test('alarm latches before any puzzle is completed and survives device close and save', async t => {
   const first = await setup(t)
   const p = first.puzzles
@@ -344,10 +370,12 @@ test('alarm latches before any puzzle is completed and survives device close and
   const wrong = code === '1111' ? '2222' : '1111'
   p.submit(code)
   p.submit('123')
+  assert.deepEqual(lenses(first),[0,0,0])
   assert.equal(p.state.attempts,0)
   for (let i=1; i<=3; i++) {
     p.submit(wrong)
     assert.equal(p.state.attempts,i)
+    assert.deepEqual(lenses(first),[1,2,3].map(n=>n<=i ? 0xff2416 : 0))
     assert.equal(alarms,Number(i===3))
   }
   p.close()
@@ -356,15 +384,21 @@ test('alarm latches before any puzzle is completed and survives device close and
   const data = snapshot(first)
   assert.ok(validSave(data))
   const next = await setup(t, data)
+  assert.deepEqual(lenses(next),lenses(first))
+  assert.equal(next.room.key.visible,false)
   assert.equal(next.clock.floodRemaining,18.75)
-  assert.equal(next.clock.remaining,288.75)
+  assert.equal(next.clock.remaining,168.75)
   const memory=storage()
+  memory.setItem(saveKey,JSON.stringify({...data,version:6,clock:{...data.clock,remaining:288.75}}))
+  const timed = new SaveManager(()=>memory).read().run
+  assert.equal(timed.clock.floodRemaining,18.75)
+  assert.equal(timed.clock.remaining,180)
   const legacy={...data,version:5}
   delete legacy.clock
   memory.setItem(saveKey,JSON.stringify(legacy))
   const saves=new SaveManager(()=>memory)
   const migrated=saves.read().run
-  assert.deepEqual(migrated.clock,{started:false,remaining:300,elapsed:0,floodRemaining:30})
+  assert.deepEqual(migrated.clock,{started:false,remaining:180,elapsed:0,floodRemaining:30})
   assert.deepEqual(migrated.puzzles,data.puzzles)
   assert.ok(saves.finish(migrated,null))
   assert.equal(saves.read().run,undefined)
@@ -405,9 +439,6 @@ test('schema 4 retires portable UV equipment and keeps unrelated puzzle and item
   p.open(1)
   p.state.config.fuses.forEach((v,i) => p.swap(i,p.state.fuses.indexOf(v)))
   p.close()
-  p.collect('batteries')
-  p.equip(items.batteries.id)
-  p.consume('batteries','installed')
   p.collect('paper')
   p.toggle()
   const saved = snapshot(first)
@@ -418,10 +449,10 @@ test('schema 4 retires portable UV equipment and keeps unrelated puzzle and item
   memory.setItem(saveKey,JSON.stringify(saved))
   const saves = new SaveManager(()=>memory)
   const {run} = saves.read()
-  assert.equal(run.version,6)
+  assert.equal(run.version,7)
   assert.deepEqual(run.inventory,[items.paper.id])
   assert.equal(run.puzzles.equipped,null)
-  assert.ok(!run.puzzles.power && run.puzzles.installed)
+  assert.ok(!run.puzzles.power && !('installed' in run.puzzles))
   assert.deepEqual(run.puzzles.solved,[1])
   assert.deepEqual(run.puzzles.config,saved.puzzles.config)
   assert.ok(saves.write(run))
@@ -588,9 +619,6 @@ test('rocker depresses the marked end and retains both marks through a power cyc
   p.open(1)
   p.state.config.fuses.forEach((v,i)=>p.swap(i,p.state.fuses.indexOf(v)))
   p.close()
-  p.collect('batteries')
-  p.equip(items.batteries.id)
-  p.consume('batteries','installed')
   for (const mark of ['I','O']) {
     world.targets.get('electrical.switch').use()
     world.update(0.2)

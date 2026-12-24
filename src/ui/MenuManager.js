@@ -73,16 +73,16 @@ export class MenuManager {
 
     // Capture trusted selections before the modal intercepts bubbling clicks.
     events.listen(document, 'click', async event => {
-      if (event.target.closest('[data-action=resume]') && event.isTrusted) {
+      if (event.target.closest('[data-action=resume], [data-action=new], [data-action=continue], [data-action=retry]') && event.isTrusted) {
         try {
-          await audio.unlock(event, game.camera)
+          await audio.unlock(event, game.session?.camera ?? game.camera)
         } catch (error) {
           console.warn('Puzzle audio unavailable', error)
         }
       }
       if (!event.target.closest('button') || !audio.menuBuffers.size) return
       try {
-        if (!audio.listener && await audio.unlock(event, game.camera)) audio.playMenu('music')
+        if (!audio.listener && await audio.unlock(event, game.session?.camera ?? game.camera)) audio.playMenu('music')
         audio.playMenu('select')
       } catch (error) {
         console.warn('Menu audio unavailable', error)

@@ -1,4 +1,4 @@
-# Development progress · 0.6.0
+# Development progress · 0.6.2
 
 ## Phase 01 · Foundation
 
@@ -92,6 +92,14 @@ The radio bench and music box keep their original finishes. Tests check material
 
 The five-minute clock and one-shot 30-second flood share an active time source. Added the dual HUD, bounded water shader, emergency illumination, underwater fog, two failure screens and the Chapter I result. Physical crossing records the house grace period and awards eligible basement achievements. Schema 6 restores both clocks and keeps the chapter handoff separate from active runs. See [deadline and save rules](GAME_DESIGN.md#basement-deadlines-and-escape).
 
+## Phase 06.1 · Gameplay and electricity
+
+The basement now allows 180 seconds. Escaping within 90 active seconds earns Speedrunner. New unlocks queue below the FPS display. Fuses restore room lighting and supply the fixed lamp through its wall plug. The keypad LEDs track incorrect submissions and successful access independently of mains power. Schema 7 migrates older runs and removes battery state.
+
+## Phase 06.2 · Immersive basement audio
+
+The shared Web Audio mixer plays local effects and ambience. Session bindings follow footsteps, device changes, the radio, flood and chapter lifecycle. The [asset manifest](AUDIO_MANIFEST.md) describes the optional radio file and verification steps.
+
 ## Remaining work
 
-Authorized water recordings, stairs into the house, the house itself, Mr. X, AI, spatial audio, final assets, character animation, story inventory, house achievement conditions, cutscenes and endings remain unimplemented. See [asset notes](ASSET_CREDITS.md) for visual upgrades. The production bundle includes Rapier's compatibility build.
+An authorized copy of Basement Frequency, stairs into the house, the house itself, Mr. X, AI, house audio, final assets, character animation, story inventory, house achievement conditions, cutscenes and endings remain unimplemented. See [asset notes](ASSET_CREDITS.md) for visual upgrades. The production bundle includes Rapier's compatibility build.

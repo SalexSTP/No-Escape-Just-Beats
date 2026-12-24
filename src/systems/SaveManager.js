@@ -1,4 +1,4 @@
-import { initialClock, validClock } from './ChapterClock.js'
+import { basementSeconds, initialClock, validClock } from './ChapterClock.js'
 import { validPuzzles } from '../puzzles/Validation.js'
 import { characters } from '../config/characters.js'
 import { playerConfig } from '../config/playerConfig.js'
@@ -7,7 +7,7 @@ import { roomId, doorId } from '../world/basement/Layout.js'
 export const saveKey = 'nejb.save.activeRun'
 const completedOrderKey = 'nejb.lastSymbolOrder'
 export const chapterKey = 'nejb.chapter1.escaped'
-const schemaVersion = 6
+const schemaVersion = 7
 export const autosaveInterval = 5
 
 export function newRun(characterId) {
@@ -81,8 +81,18 @@ export class SaveManager {
         if (run.puzzles.equipped === obsolete) run.puzzles.equipped = null
         run.version = 5
       }
-      if (run?.version === 5 && run.puzzles) {
-        run.clock = initialClock(run.puzzles.floodTriggered)
+      if ([5,6].includes(run?.version) && run.puzzles && Array.isArray(run.inventory)) {
+        const obsolete = 'basement.electrical.batteries'
+        run.inventory = run.inventory.filter(id => id !== obsolete)
+        if (run.puzzles.equipped === obsolete) run.puzzles.equipped = null
+        delete run.puzzles.installed
+        if (run.version === 5) run.clock = initialClock(run.puzzles.floodTriggered)
+        else {
+          // Keep the original elapsed time for achievements and the exact flood deadline.
+          if (!validClock(run.clock, run.puzzles.floodTriggered, true)) return { message: 'Invalid saved countdown. Choose New Game.' }
+          run.clock.remaining = Math.min(run.clock.remaining, basementSeconds)
+          run.clock.legacyBudget = Math.round((run.clock.elapsed + run.clock.remaining) * 1000) / 1000
+        }
         run.version = schemaVersion
       }
       if (validSave(run)) return { run }

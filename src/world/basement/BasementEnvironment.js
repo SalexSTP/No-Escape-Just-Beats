@@ -17,11 +17,11 @@ export function createBasement(scene, world, interactions, inspect, config) {
   storage(scene, south, k, config?.boxes, config?.placements)
   const flood = k.group(scene)
   flood.name = 'basement.flood'
-  const key = lights(scene, k)
+  const { key, setPower } = lights(scene, k)
   batchDetails(scene, interactions)
   scene.updateMatrixWorld(true)
   return {
-    door, liftCorner, flood, key, keyCabinet, kit: k,
+    door, liftCorner, setPower, flood, key, keyCabinet, kit: k,
     setShadowSize(size) {
       if (key.shadow.mapSize.x === size) return
       key.shadow.mapSize.setScalar(size)

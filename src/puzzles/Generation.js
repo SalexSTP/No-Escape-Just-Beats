@@ -12,7 +12,6 @@ export const accessCode = config => config.order.map(index => config.digits[inde
 export const countBoxes = boxes => colors.map(color => boxes.filter(box => box === color).length)
 export const items = {
   key: { id: 'basement.toys.windingKey', name: 'Winding Key' },
-  batteries: { id: 'basement.electrical.batteries', name: 'Batteries' },
   paper: { id: 'basement.toys.blankPaper', name: 'Paper' },
 }
 
@@ -73,7 +72,7 @@ export function generate(random = Math.random, previousFrequency, previousTotal,
 
 export function initialState(config = generate()) {
   return {
-    config, solved: [], equipped: null, installed: false, inserted: false, placed: false, power: false, fuses: [...config.fuseStart], toys: [...config.toyStart],
+    config, solved: [], equipped: null, inserted: false, placed: false, power: false, fuses: [...config.fuseStart], toys: [...config.toyStart],
     paper: config.paper.map(piece => ({ ...piece, snapped: false })),
     radio: config.radioStart, mirror: config.mirrorStart, wheels: [0, 0, 0],
     wound: 0, attempts: 0, floodTriggered: false,

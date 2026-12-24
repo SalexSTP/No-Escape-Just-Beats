@@ -1,6 +1,7 @@
 const rows = [
   ['Audio'],
   ['master', 'Master volume'], ['music', 'Music volume'], ['effects', 'Sound effects'],
+  ['ambience', 'Ambience volume'], ['ticking', 'Final ten seconds tick', 'checkbox'],
   ['muted', 'Mute', 'checkbox'],
   ['Graphics'],
   ['preset', 'Quality preset', { low: 'Low', medium: 'Medium', high: 'High', custom: 'Custom' }],

@@ -8,7 +8,7 @@ export const presets = {
   high: { scale: 100, shadows: graphicsConfig.shadows.resolution },
 }
 
-const limits = { master: [0, 100], music: [0, 100], effects: [0, 100], scale: [50, 100], sensitivity: [1, 100] }
+const limits = { ambience: [0, 100], master: [0, 100], music: [0, 100], effects: [0, 100], scale: [50, 100], sensitivity: [1, 100] }
 const key = 'nejb.settings.v1'
 
 export class SettingsManager {
@@ -17,6 +17,7 @@ export class SettingsManager {
       master: gameConfig.audio.master * 100,
       music: gameConfig.audio.music * 100,
       effects: gameConfig.audio.effects * 100,
+      ambience: gameConfig.audio.ambience * 100, ticking: false,
       muted: false, fps: false, fullscreenPreferred: false, reduced, sensitivity: 50, invert: false,
       ...presets.high,
     }
