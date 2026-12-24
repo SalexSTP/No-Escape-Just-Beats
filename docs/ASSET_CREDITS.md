@@ -7,6 +7,28 @@
 
 All basement geometry, printed designs and texture patterns are generated locally in `src/world/basement/`. Materials.js draws seeded concrete, fiber, wood and brushed metal variation. Architecture.js, Music.js, Toys.js and ExitAndRug.js draw the record emblem, poster, award, moon print and woven rug. BuildKit.js uses the installed Three.js geometry utilities and system fonts for labels. Three.js is distributed under the MIT license. No third-party artwork, model downloads, music or additional asset licenses were introduced.
 
-The procedural set is replaceable. Priorities for a later art pass include higher-resolution scanned concrete and wood maps with appropriate licenses, upholstered fabric and stitched bear details, worn hardware, authored tool and radio models, torn-paper edges, a movable rug and a functional reflective mirror. Keep registered root IDs, child pivots and collision volumes stable when replacing art. No finished character models, recorded sound or music are included.
+## Phase 05.4 · Basement art
+
+Original procedural work in this repository uses Three.js (MIT), including LatheGeometry, ExtrudeGeometry, TubeGeometry and BufferGeometryUtils. The existing RoomEnvironment reflection texture is shared with the basement. No downloaded meshes, scans, HDR images or third-party texture packs were used.
+
+- ShelfToys.js builds the plush patterns, bow, paw pads, die-cast car bodies, curved glazing and stacker.
+- ExitAndRug.js and Architecture.js build the folded steel door channels, hinges, curved pull and cast radiator.
+- Electrical.js, Workbench.js and Music.js build the task light, cell markings, tool grips, drawers, wound reel, radio hardware and meter artwork.
+- Materials.js generates the enamel, brushed stock, cast finish, wood grain and textile patterns. BuildKit.js aligns timber grain and combines static decorative meshes.
+
+### Phase 05.4.1 · Weathering
+
+Weathering.js generates the damp concrete, mineral traces, worn green paint, floor scuffs, ceiling stains, prop finishes and rug wear from original seeded canvas drawings. A 2048 × 1024 wall atlas spans the room. The floor uses a 1024 square map and the ceiling a 512 square map. Separate UV coordinates preserve the concrete pore texture. Color maps use sRGB and the reduced roughness masks use linear values. No external images, mesh downloads or new licenses were added.
+
+### Future asset replacements
+
+| Priority | Current art | Replacement brief |
+| --- | --- | --- |
+| 1 | ShelfToys.js teddy, left of red car | Authored seated plush with sewn gussets, compressed haunches, embroidered face and short-pile fabric normals. Keep the 0.29 m height and shelf contact. |
+| 2 | ShelfToys.js cars | Two die-cast shells around 0.31 m long with molded underbodies, recessed cabin glazing and tread. Keep the red and yellow finishes and current wheel contacts. |
+| 3 | Architecture.js radiator | Cast sections with integral return passages, fittings and baked occlusion, within the existing 1.23 × 0.74 × 0.24 m collider. |
+| 4 | Workbench and cabinet surfaces | Seamless licensed oak, walnut and worn enamel scans with matched roughness and normal maps at measured scale. |
+
+Keep registered root IDs, child pivots and collision volumes stable when replacing art.
 
 For each future asset, record the local filename, creator, source URL, license and version, required attribution, permission evidence if applicable and any modifications before distribution.

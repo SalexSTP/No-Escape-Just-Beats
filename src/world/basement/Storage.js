@@ -2,12 +2,13 @@ import { boxSlots, boxColors } from './Layout.js'
 import { front } from './BuildKit.js'
 
 export function storage(scene, south, k, cartons = boxColors, placements) {
-  const { group, material, box, cylinder, ring, label, register, brass, iron, steel, black, oak, walnut } = k
+  const { group, material, box, cylinder, ring, label, register, brass, iron, steel, black } = k
+  const oak = k.worn(k.oak,'timber'), walnut = k.worn(k.walnut,'timber')
   const root = group(south, [-2.114, 0, 0.428])
   register(root, 'storage.cabinet', 'Locked cabinet', 'Both doors are secured with a combination padlock.', 'cabinet')
   k.collider(root, [1.672, 2.062, 0.737], [0, 1.031, 0.026])
   k.contact(root, 2.66, 1.28, [0, 0.003, 0.138])
-  const wood = material('wood', 0x966041)
+  const wood = k.worn(material('wood', 0x966041),'timber')
   box(root, [1.53, 1.836, 0.055], [0, 1.061, -0.317], walnut)
   for (const y of [0.151, 0.603, 1.057, 1.51, 1.965]) box(root, [1.517, 0.047, 0.601], [0, y, 0.005], oak)
   for (const y of [0.123, 2.014]) box(root, [1.692, 0.089, 0.776], [0, y, 0.02], walnut, 0.015)
@@ -89,13 +90,13 @@ export function storage(scene, south, k, cartons = boxColors, placements) {
     const slot = boxSlots[placements?.[i] ?? i]
     const carton = group(scene, slot, [0, slot[0] < 0 ? Math.PI / 2 : -Math.PI / 2, 0])
     carton.name = 'carton.' + color
-    const paper = material('cardboard', colors[color])
+    const paper = k.worn(material('cardboard', colors[color]),'carton')
     k.solid(carton, [0.47, 0.375, 0.486], [0, 0.1875, 0], paper, 0.008)
     for (const x of [-0.117, 0.117]) box(carton, [0.23, 0.011, 0.481], [x, 0.379, 0], paper, 0.003)
     box(carton, [0.072, 0.003, 0.49], [0, 0.386, 0], tape)
     box(carton, [0.072, 0.133, 0.005], [0, 0.32, 0.244], tape)
-    label(carton, 0.174, 0.084, [-0.11, 0.139, 0.244], '↑↑   FRAGILE\nSTUDIO ESSENTIALS')
-    label(carton, 0.082, 0.042, [0.123, 0.241, 0.245], 'MR. X', '#212025', '#eee2bc')
+    label(carton, 0.174, 0.084, [-0.11, 0.139, 0.244], '↑↑   FRAGILE\nSTUDIO ESSENTIALS','#dbc5a1','#544236')
+    label(carton, 0.082, 0.042, [0.123, 0.241, 0.245], 'MR. X', '#393432', '#deceaa')
     if (!slot[1]) k.contact(carton, 0.85, 0.89, [0, 0.002, 0])
   }
 }

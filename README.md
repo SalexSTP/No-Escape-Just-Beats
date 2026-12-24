@@ -1,6 +1,6 @@
 # No Escape, Just Beats
 
-Development build 0.5.3 of a desktop first-person escape comedy. Chapter I opens in Mr. X’s 7 × 6 × 2.6 m residential basement. Solve [ten interconnected puzzles](docs/BASEMENT_PUZZLES.md) in any order their clues permit. Phase 05.3 is untimed.
+Development build 0.5.4 of a desktop first-person escape comedy. Chapter I opens in Mr. X’s 7 × 6 × 2.6 m residential basement. Solve [ten interconnected puzzles](docs/BASEMENT_PUZZLES.md) in any order their clues permit. Phase 05.4 is untimed.
 
 ## Run locally
 

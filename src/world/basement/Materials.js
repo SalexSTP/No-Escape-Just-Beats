@@ -1,3 +1,4 @@
+import { wearLibrary } from './Weathering.js'
 import * as T from 'three'
 
 // Browser-only painting keeps geometry and Rapier tests usable in Node.
@@ -20,6 +21,36 @@ function grain(kind, random) {
   const ctx = canvas(size, size)
   ctx.fillStyle = '#e6e6e6'
   ctx.fillRect(0, 0, size, size)
+  if (['brush','enamel','plush','cloth','paper','board','cast'].includes(kind)) {
+    const textile = kind === 'plush' || kind === 'cloth'
+    const metal = kind === 'brush' || kind === 'enamel'
+    ctx.fillStyle = metal ? '#f3f4f4' : '#f0eee9'
+    ctx.fillRect(0,0,size,size)
+    if (kind === 'cloth') {
+      ctx.fillStyle = '#d7d2ca'
+      for (let i=0;i<size;i+=4) {
+        ctx.fillRect(i,0,1,size)
+        ctx.fillRect(0,i,size,1)
+      }
+    }
+    const count = textile ? 34000 : kind === 'enamel' ? 160 : 7800
+    for (let i=0;i<count;i++) {
+      const x=random()*size, y=random()*size
+      ctx.strokeStyle = random()<0.5 ? '#ffffff' : metal ? '#727a82' : '#594636'
+      ctx.globalAlpha = random() * (textile ? 0.38 : kind === 'brush' ? 0.09 : 0.17)
+      ctx.lineWidth = kind === 'cast' ? 1.8 : 0.85
+      ctx.beginPath()
+      ctx.moveTo(x,y)
+      if (kind === 'brush') ctx.lineTo(x+random()*74,y)
+      else if (textile) ctx.lineTo(x+Math.sin(y/38+x/15)*2+random()*3-1.5,y+random()*8)
+      else if (kind === 'enamel') ctx.lineTo(x+random()*5,y+random()*4-2)
+      else ctx.lineTo(x+random()*(kind === 'board' ? 7 : 2),y+random()*2)
+      ctx.stroke()
+    }
+    const map = texture(ctx)
+    map.wrapS = map.wrapT = T.RepeatWrapping
+    return map
+  }
   // Layer coarse stains, aggregate and pores at different spatial scales.
   for (const frequency of [5, 23, 100, size]) {
     const noise = canvas(frequency, frequency)
@@ -49,7 +80,7 @@ function grain(kind, random) {
       const x = random() * size, y = random() * size
       ctx.fillStyle = random() > 0.25 ? '#482d1c' : '#fff'
       ctx.globalAlpha = random() * (kind === 'concrete' ? 0.46 : 0.22)
-      ctx.fillRect(x, y, random() * (kind === 'steel' ? 95 : 3), 0.3 + random() * 1.8)
+      ctx.fillRect(x, y, random() * 3, 0.3 + random() * 1.8)
     }
     for (let i = 0; i < 64; i++) {
       const x = random() * size, y = random() * size
@@ -63,20 +94,25 @@ function grain(kind, random) {
     }
   }
   const map = texture(ctx)
-  map.wrapS = map.wrapT = T.RepeatWrapping
+  map.wrapS = map.wrapT = kind === 'wood' ? T.MirroredRepeatWrapping : T.RepeatWrapping
   return map
 }
 
 const finishes = {
   // roughness, metalness, grain, bump amplitude
   concrete: [0.87, 0, 'concrete', 0.014],
-  paint: [0.47, 0.26, 'steel', 0.001],
+  paint: [0.46, 0.18, 'enamel', 0.00028],
   rust: [0.72, 0.46, 'concrete', 0.005],
-  steel: [0.32, 0.76, 'steel', 0.0007],
+  steel: [0.35, 0.78, 'brush', 0.00016],
+  brass: [0.37, 0.73, 'brush', 0.00013],
+  cast: [0.58, 0.19, 'cast', 0.00065],
+  ceramic: [0.25, 0],
+  lacquer: [0.4, 0, 'wood', 0.00035],
+  plush: [1, 0, 'plush', 0.0014],
   wood: [0.59, 0, 'wood', 0.002],
-  cardboard: [0.88, 0, 'fiber', 0.001],
-  fabric: [0.99, 0, 'fiber', 0.005],
-  paper: [0.85, 0, 'fiber', 0.0005],
+  cardboard: [0.88, 0, 'board', 0.001],
+  fabric: [0.99, 0, 'cloth', 0.0014],
+  paper: [0.85, 0, 'paper', 0.00035],
   plastic: [0.41, 0],
   rubber: [0.87, 0],
   glass: [0.12, 0.48],
@@ -96,7 +132,9 @@ export function createMaterials() {
         options.map = options.bumpMap = maps.get(pattern)
         options.bumpScale = bumpScale
       }
-      library.set(id, new T.MeshStandardMaterial(options))
+      const finish = new T.MeshStandardMaterial(options)
+      if (pattern === 'wood') finish.userData.timber = true
+      library.set(id, finish)
     }
     return library.get(id)
   }
@@ -117,9 +155,9 @@ export function createMaterials() {
     if (!library.has(color)) library.set(color, new T.MeshBasicMaterial({ color, toneMapped: false }))
     return library.get(color)
   }
-  const steel = material('steel', 0xc3bfb6), brass = material('steel', 0xf0af56)
+  const steel = material('steel', 0xc3bfb6), brass = material('brass', 0xf0af56)
   const black = material('rubber', 0x242326), iron = material('paint', 0x373f42)
   const oak = material('wood', 0xb47c50), walnut = material('wood', 0x75442d)
-  const red = material('paint', 0xc63926), cream = material('plastic', 0xe7dabe)
-  return { material, ink, glow, steel, brass, black, iron, oak, walnut, red, cream }
+  const red = material('paint', 0xc63926), cream = material('ceramic', 0xe7dabe)
+  return { worn:wearLibrary(), material, ink, glow, steel, brass, black, iron, oak, walnut, red, cream }
 }

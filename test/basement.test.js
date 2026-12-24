@@ -113,3 +113,46 @@ test('crouch and walk to both benches, shelf and cabinet, staying clear of furni
     assert.ok(start.distanceTo(player.physics.feet) < 0.01)
   }
 })
+
+test('basement meshes retain finite render attributes and valid triangle indices after batching', async t => {
+  const { ray } = await setup(t)
+  const checked = new Set()
+  ray.scene.traverse(part => {
+    if (!part.isMesh || checked.has(part.geometry)) return
+    const { attributes, index } = part.geometry
+    checked.add(part.geometry)
+    for (const name of ['position','normal','uv']) {
+      const attribute = attributes[name]
+      assert.equal(attribute.count,attributes.position.count,name)
+      assert.ok(attribute.array.every(Number.isFinite),name)
+    }
+    assert.equal((index ?? attributes.position).count % 3,0)
+    if (index) assert.ok(index.array.every(i=>i<attributes.position.count))
+  })
+  assert.ok(checked.size > 0)
+})
+
+test('weathering stays on utility surfaces and leaves protected finishes clean', async t => {
+  const { room, ray, targets } = await setup(t)
+  const { kit } = room
+  const timber = kit.worn(kit.oak,'timber')
+  assert.notEqual(timber,kit.oak)
+  assert.equal(kit.worn(kit.oak,'timber'),timber)
+  assert.ok(timber.roughness > kit.oak.roughness)
+  const radio = targets.get('music.radio').root
+  for (const root of [radio.parent,targets.get('toys.musicBox').root,
+    ...['red','blue','yellow'].map(color=>targets.get('electrical.fuse.'+color).root)]) {
+    root.traverse(part=>{
+      if (part.isMesh) assert.ok(!part.material.name.startsWith('worn.'),part.name)
+    })
+  }
+  const surfaces = new Set()
+  ray.scene.traverse(part=>{
+    if (!part.isMesh || !['walls','floor','ceiling'].includes(part.material.name)) return
+    surfaces.add(part.material.name)
+    const {position,uv1} = part.geometry.attributes
+    assert.equal(position.count,uv1.count)
+    assert.ok(uv1.array.every(n=>n>=0 && n<=1))
+  })
+  assert.equal(surfaces.size,3)
+})

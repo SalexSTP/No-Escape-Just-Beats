@@ -1,6 +1,6 @@
-# Chapter I · Phase 05.3
+# Chapter I · Phase 05.4
 
-Development build 0.5.3 has no clue journal or automatic code display. Each New Game samples four digits, a permutation of their symbols, fuse and block layouts, scrap rotations and positions, mirror angle, carton counts and FM settings. Restart retains the configuration. Continue restores it with the player and inventory. The code is a string and can begin with zero.
+Development build 0.5.4 has no clue journal or automatic code display. Each New Game samples four digits, a permutation of their symbols, fuse and block layouts, scrap rotations and positions, mirror angle, carton counts and FM settings. Restart retains the configuration. Continue restores it with the player and inventory. The code is a string and can begin with zero.
 
 | Station | Physical operation | Evidence |
 | --- | --- | --- |

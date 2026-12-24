@@ -1,3 +1,4 @@
+import { CylinderGeometry } from 'three'
 import { front, flat } from './BuildKit.js'
 
 import { workbench } from './Workbench.js'
@@ -12,11 +13,11 @@ export function electrical(north, k) {
   const blank = box(desk,[0.20,0.003,0.14],[-0.183,-0.6445,0.135],material('paper',0xf3ebcd))
   blank.rotation.y = -0.085
   register(blank,'toys.blankPaper','Paper','','item')
-  const green = material('paint', 0x486454)
+  const green = k.worn(material('paint', 0x486454),'enamel')
   const panel = group(desk, [-0.44, 0.627, -0.289])
   register(panel, 'electrical.panel', 'Electrical fuse panel', '“Fixed it myself. Probably safe.” The handwriting matches the repair bill.', 'panel')
   box(panel, [0.78, 0.822, 0.156], [0, 0, 0], green, 0.024)
-  box(panel, [0.704, 0.735, 0.018], [0, 0, 0.08], iron, 0.012)
+  box(panel, [0.704, 0.735, 0.018], [0, 0, 0.08], k.worn(iron,'enamel'), 0.012)
   for (const x of [-0.351, 0.351]) for (const y of [-0.374, 0.374]) cylinder(panel, 0.011, 0.012, [x, y, 0.079], steel, front)
   label(panel, 0.59, 0.083, [0, -0.294, 0.091], 'FIXED IT MYSELF. PROBABLY SAFE.', '#ffcc51')
   label(panel, 0.47, 0.071, [-0.056, 0.287, 0.091], '⚡   MAIN  SUPPLY', '#d2cbb9')
@@ -48,7 +49,7 @@ export function electrical(north, k) {
     cylinder(desk, 0.018, 0.405, [-0.44 + x, 1.235, -0.35], steel)
   }
   const peg = group(desk, [0.435, 0.56, -0.367])
-  box(peg, [0.88, 0.68, 0.041], [0, 0, 0], k.walnut, 0.007)
+  box(peg, [0.88, 0.68, 0.041], [0, 0, 0], k.worn(k.walnut,'timber'), 0.007)
   for (let x = -8; x <= 8; x++) for (let y = -6; y <= 6; y++) {
     cylinder(peg, 0.005, 0.003, [x * 0.049, y * 0.049, 0.021], black, front)
   }
@@ -62,34 +63,74 @@ export function electrical(north, k) {
   }
   cylinder(sheet, 0.012, 0.014, [0, 0.207, 0.009], red, front)
   register(sheet, 'electrical.diagram', 'Wiring diagram', 'Three parallel lines run to the fuse panel. A coffee ring covers the signature.', 'note')
-  for (let i = 0; i < 3; i++) {
-    const x = 0.067 + i * 0.122
-    cylinder(peg, 0.012, 0.25 + 0.055 * i, [x, 0.025, 0.061], steel)
-    cylinder(peg, 0.031, 0.157, [x, -0.129, 0.061], i === 1 ? black : red, null, 0.023)
-    box(peg, [0.068, 0.014, 0.065], [x, 0.11, 0.048], steel)
-  }
-  for (const x of [-0.76, 0.59]) {
-    const y = x < 0 ? 0 : -0.646
-    box(desk, [0.516, 0.198, 0.32], [x, y + 0.099, -0.04], green, 0.012)
-    for (let i = -1; i <= 1; i++) {
-      const px = x + i * 0.169
-      box(desk, [0.157, 0.154, 0.022], [px, y + 0.1, 0.122], iron, 0.004)
-      cylinder(desk, 0.018, 0.028, [px, y + 0.11, 0.146], brass, front)
+  const rack = group(peg)
+  for (let i=0;i<3;i++) {
+    const x=0.067+i*0.122, length=0.2+i*0.033
+    const grip = i===1 ? black : k.worn(red,'enamel')
+    k.turned(rack,[[0,-0.207],[0.019,-0.206],[0.028,-0.199],[0.031,-0.186],[0.03,-0.118],
+      [0.025,-0.091],[0.02,-0.077],[0.021,-0.068],[0.029,-0.063],[0.029,-0.055],[0.016,-0.05],[0,-0.05]],
+      [x,0,0.061],grip)
+    for (let n=0;n<8;n++) {
+      const a=n*Math.PI/4
+      box(rack,[0.008,0.069,0.004],[x+Math.sin(a)*0.03,-0.154,0.061+Math.cos(a)*0.03],
+        i===1 ? iron : black,0.002,[0,a,0])
     }
+    cylinder(rack,0.015,0.017,[x,-0.049,0.061],steel)
+    cylinder(rack,0.007,length,[x,length/2-0.041,0.061],k.worn(steel,'pipe'))
+    box(rack,[0.017,0.02,0.005],[x,length-0.034,0.061],iron,0.001)
+    box(rack,[0.051,0.033,0.01],[x,0.11,0.025],iron,0.003)
+    cord(rack,[[x-0.017,0.11,0.025],[x-0.013,0.11,0.066],[x,0.11,0.074],
+      [x+0.013,0.11,0.066],[x+0.017,0.11,0.025]],0.004,steel)
+  }
+  k.batchProp(rack)
+  for (const x of [-0.76,0.59]) {
+    const y = x<0 ? 0 : -0.646
+    const unit = group(desk,[x,y,-0.04])
+    if (y) contact(desk,0.73,0.5,[x,y+0.001,-0.04])
+    box(unit,[0.516,0.198,0.312],[0,0.099,-0.004],green,0.01)
+    box(unit,[0.496,0.17,0.008],[0,0.099,0.154],black,0.003)
+    for (const sign of [-1,1]) {
+      box(unit,[0.51,0.014,0.019],[0,0.099+sign*0.09,0.158],green,0.004)
+      for (const dx of [-0.24,0.24]) k.screw(unit,dx,0.099+sign*0.09,0.1675,0.004)
+    }
+    for (let i=-1;i<=1;i++) {
+      const px=i*0.165
+      box(unit,[0.159,0.157,0.009],[px,0.099,0.162],green,0.004)
+      box(unit,[0.095,0.035,0.005],[px,0.12,0.168],iron,0.002)
+      box(unit,[0.084,0.023,0.002],[px,0.12,0.171],cream,0.001)
+      cord(unit,[[px-0.043,0.073,0.166],[px-0.043,0.073,0.187],[px-0.035,0.073,0.194],
+        [px+0.035,0.073,0.194],[px+0.043,0.073,0.187],[px+0.043,0.073,0.166]],0.005,steel)
+      for (const dx of [-0.043,0.043]) cylinder(unit,0.01,0.005,[px+dx,0.073,0.168],brass,front)
+    }
+    k.batchProp(unit)
   }
   for (let i = 0; i < 4; i++) ring(desk, 0.147 + i * 0.006, 0.009, [0.18, 0.009 + i * 0.014, -0.132], black, flat)
   const cells = group(desk, [-0.32, 0.014, 0.255])
   register(cells, 'electrical.batteries', 'Batteries', '', 'item')
   const wrap = material('plastic', 0x18202d)
+  const stripe = new CylinderGeometry(0.01418,0.01418,0.046,12,1,true,Math.PI-0.8,1.6)
+  const print = k.ink('cell-print',256,512,(ctx,w,h)=>{
+    ctx.fillStyle = '#ece4ca'
+    ctx.textAlign = 'center'
+    ctx.font = 'bold 123px Arial'
+    ctx.fillText('+',w/2,112)
+    ctx.fillRect(69,h-71,118,17)
+    // The positive end points toward the viewer both on the bench and in hand.
+    ctx.translate(w/2,h/2)
+    ctx.rotate(Math.PI)
+    ctx.font = 'bold 88px Arial'
+    ctx.fillText('AA',0,30)
+  })
   for (const x of [-0.016, 0.016]) {
     const cell = group(cells, [x, 0, 0], front)
     cylinder(cell, 0.014, 0.064, [0, 0, 0], wrap)
     cylinder(cell, 0.014, 0.014, [0, 0.039, 0], brass)
     cylinder(cell, 0.0136, 0.002, [0, -0.033, 0], steel)
-    cylinder(cell, 0.0136, 0.002, [0, 0.047, 0], steel)
-    cylinder(cell, 0.005, 0.004, [0, 0.05, 0], steel)
+    k.turned(cell,[[0,0.046],[0.0138,0.046],[0.0132,0.048],[0.008,0.048],[0.007,0.047],
+      [0.005,0.047],[0.005,0.051],[0.004,0.052],[0,0.052]],[0,0,0],steel,null,20)
+    ring(cell,0.007,0.0007,[0,0.0477,0],black,flat)
     ring(cell, 0.0139, 0.00055, [0, -0.026, 0], brass, flat)
-    label(cell, 0.012, 0.012, [0, 0.021, -0.0141], '+', '#00000000', '#f4edd4', [0,Math.PI,0])
+    k.mesh(cell,stripe,print,[0,0.003,0])
   }
   const cap = group(desk,[0.928,0.029,0.011])
   register(cap,'electrical.cap','Battery compartment','','socket')
@@ -108,12 +149,25 @@ export function electrical(north, k) {
   register(toggle,'electrical.switch','Switch','','switch')
   const tray = box(desk,[0.35,0.016,0.24],[0.39,0.012,0.18],iron,0.006)
   register(tray,'electrical.tray','Inspection plate','','surface')
-  cylinder(desk, 0.111, 0.036, [0.928, 0.018, -0.028], iron)
-  cord(desk, [[0.928, 0.035, -0.028], [0.95, 0.53, -0.063], [0.86, 0.73, -0.073], [0.65, 0.74, -0.015]], 0.019, iron)
+  const base = [0.928,0,-0.028]
+  k.turned(desk,[[0,0],[0.102,0],[0.111,0.005],[0.111,0.014],[0.106,0.026],
+    [0.099,0.033],[0.089,0.036],[0,0.036]],base,k.worn(iron,'enamel'),null,40)
+  ring(desk,0.108,0.003,[0.928,0.006,-0.028],black,flat)
+  k.turned(desk,[[0,0],[0.031,0],[0.029,0.014],[0.021,0.019],[0.019,0.045],[0,0.045]],
+    [0.95,0.033,-0.088],steel)
+  cord(desk,[[0.95,0.065,-0.088],[0.957,0.39,-0.09],[0.921,0.625,-0.073],
+    [0.819,0.743,-0.046],[0.736,0.778,-0.036],[0.654,0.774,-0.043]],0.017,iron)
   const shade = group(desk,[0.62,0.686,-0.015],[-0.31,0,-0.37])
-  cylinder(shade,0.148,0.17,[0,0,0],red,null,0.063)
-  cylinder(shade,0.137,0.006,[0,-0.087,0],iron)
-  ring(shade,0.144,0.005,[0,-0.085,0],red,flat)
-  cylinder(shade,0.113,0.007,[0,-0.093,0],material('glass',0x563779)).name = 'uvLens'
-  ring(shade,0.117,0.004,[0,-0.094,0],steel,flat)
+  k.turned(shade,[[0.144,-0.087],[0.149,-0.084],[0.147,-0.075],[0.134,-0.06],[0.112,-0.022],
+    [0.101,0.021],[0.093,0.046],[0.077,0.067],[0.054,0.078],[0.039,0.081],[0.039,0.093],
+    [0,0.093],[0,0.072],[0.052,0.071],[0.073,0.06],[0.094,0.019],[0.105,-0.024],
+    [0.127,-0.064],[0.141,-0.083],[0.144,-0.087]],[0,0,0],k.worn(red,'enamel'),null,40)
+  cylinder(shade,0.028,0.022,[0,0.098,0],iron)
+  k.turned(shade,[[0,-0.028],[0.091,-0.028],[0.106,-0.05],[0.129,-0.077],[0.141,-0.084]],
+    [0,0,0],steel,null,36)
+  ring(shade,0.143,0.004,[0,-0.086,0],red,flat)
+  cylinder(shade,0.103,0.046,[0,-0.067,0],iron)
+  cylinder(shade,0.098,0.007,[0,-0.093,0],material('glass',0x563779)).name = 'uvLens'
+  ring(shade,0.102,0.005,[0,-0.092,0],steel,flat)
+  for (const r of [0.045,0.078]) ring(shade,r,0.0015,[0,-0.097,0],material('glass',0x976ac8),flat)
 }

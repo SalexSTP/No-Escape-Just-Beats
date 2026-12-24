@@ -42,7 +42,7 @@ export class PlaySession {
     this.hud = new GameplayHUD()
     this.interactions = new InteractionManager(this.scene, this.camera)
     this.scene.environment = game.scene.environment
-    this.scene.environmentIntensity = 0.26
+    this.scene.environmentIntensity = 0.31
     const state = saved?.puzzles ?? initialState(run.config)
     run.config = state.config
     for (const id of saved?.inventory ?? []) this.inventory.add(Object.values(items).find(item => item.id === id))

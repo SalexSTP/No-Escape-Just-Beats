@@ -1,4 +1,4 @@
-# Development progress · 0.5.3
+# Development progress · 0.5.4
 
 ## Phase 01 · Foundation
 
@@ -75,6 +75,18 @@ The v0.5.2 pass replaces portable UV equipment with a fixed emitter, a battery c
 ## Phase 05.3.1 · Device corrections
 
 Corrected the UV rocker markings, clockwise paper turns and drag handling. The cabinet mirror now reflects a permanent reversed card through framed glass on a rotating stand. The save format and generated puzzle targets are unchanged.
+
+## Phase 05.4 · Basement graphics
+
+Reworked security hardware, shelf toys, workbench equipment, the cast radiator and audio details. The material library separates painted finishes from directional brushed metals and maps wood along long furniture members. Decorative parts share geometry, use instancing or merge by material. Moving and interactive meshes remain independent. Rendering retains the existing reflection texture, resolution scale and shadow presets. Save schema 5 remains unchanged.
+
+See [asset credits and replacement briefs](ASSET_CREDITS.md) for the procedural art inventory.
+
+## Phase 05.4.1 · Environmental weathering
+
+Added localized moisture and paint damage around the risers, vent, light well and corners, floor traffic marks, and ceiling stains at pipe supports. Weathering uses a separate seed and is baked when the room is built. Static slabs are batched by surface and prop finishes are cached by material and treatment. No extra rendering pass or saved data is required.
+
+The radio bench and music box keep their original finishes. Tests check material isolation, wall and slab UVs, and the original carton palette across randomized layouts.
 
 ## Remaining work
 

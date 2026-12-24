@@ -1,7 +1,11 @@
+import * as T from 'three'
 import { front } from './BuildKit.js'
 
 export function workbench(north, k, x, music = false) {
-  const { group, box, cylinder, oak, iron, walnut, steel, collider, contact } = k
+  const { group, box, cylinder, steel, collider, contact } = k
+  const oak = music ? k.oak : k.worn(k.oak,'bench')
+  const walnut = music ? k.walnut : k.worn(k.walnut,'timber')
+  const iron = music ? k.iron : k.worn(k.iron,'enamel')
   const root = group(north, [x, 0.85, 0.43])
   const legs = music ? walnut : iron
   box(root, [2.26, 0.087, 0.776], [0, -0.0435, 0], oak, 0.014)
@@ -29,9 +33,27 @@ export function workbench(north, k, x, music = false) {
     for (const x of [-0.24, 0.24]) box(root, [0.04, 0.194, 0.373], [x, -0.548, 0.02], walnut)
     k.label(root, 0.246, 0.086, [0, -0.549, 0.235], 'B-SIDES', '#d6c6a9')
   } else {
-    for (const y of [-0.632, -0.33]) cylinder(root, 0.217, 0.028, [-0.579, y, 0], oak)
-    for (let i = 0; i < 13; i++) k.ring(root, 0.155, 0.012, [-0.579, -0.606 + 0.021 * i, 0], k.red, [-Math.PI / 2, 0, 0])
-    cylinder(root, 0.15, 0.275, [-0.579, -0.48, 0], iron)
+    const reel = group(root,[-0.579,-0.646,0])
+    contact(root,0.61,0.61,[-0.579,-0.645,0])
+    const flange = [[0.048,0],[0.211,0],[0.217,0.005],[0.217,0.023],[0.211,0.028],
+      [0.048,0.028],[0.043,0.023],[0.043,0.005],[0.048,0]]
+    for (const y of [0,0.302]) k.turned(reel,flange,[0,y,0],oak,null,40)
+    k.turned(reel,[[0.044,0.028],[0.144,0.028],[0.144,0.302],[0.044,0.302],[0.044,0.028]],
+      [0,0,0],walnut)
+    k.turned(reel,[[0.043,0.325],[0.061,0.33],[0.061,0.332],[0.04,0.332],[0.04,0.313],[0.043,0.313]],
+      [0,0,0],iron)
+    const turns = 12
+    const points = Array.from({length:turns*24+1},(_,i)=>{
+      const a=i*Math.PI/12
+      return new T.Vector3(0.155*Math.cos(a),0.0385+i*0.253/(turns*24),0.155*Math.sin(a))
+    })
+    k.mesh(reel,new T.TubeGeometry(new T.CatmullRomCurve3(points),turns*32,0.0105,7),
+      k.material('rubber',0xb44032),[0,0,0])
+    for (let i=0;i<6;i++) {
+      const a = i*Math.PI/3
+      cylinder(reel,0.008,0.004,[0.113*Math.cos(a),0.331,0.113*Math.sin(a)],steel)
+    }
+    k.batchProp(reel)
   }
   return root
 }

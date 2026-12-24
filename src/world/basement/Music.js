@@ -32,7 +32,13 @@ export function music(north, k) {
   label(scope,0.105,0.061,[0,0,0.0065],'~','#18261c','#aecf9f').name = 'waveform'
   const dial = group(radio, [0.229, 0.157, 0.131])
   register(dial, 'music.radio.tuningDial', 'Tuning dial', 'A ribbed dial under the FM scale. The radio is quiet.', 'dial')
-  cylinder(dial, 0.068, 0.059, [0, 0, 0], iron, front)
+  k.turned(dial,[[0,-0.016],[0.067,-0.016],[0.068,-0.01],[0.068,0.026],
+    [0.065,0.031],[0,0.031]],[0,0,0],iron,front,40)
+  for (let n=0;n<40;n++) {
+    const a=n*Math.PI/20
+    box(dial,[0.004,0.003,0.032],[0.068*Math.sin(a),0.068*Math.cos(a),0.009],black,0,[0,0,-a])
+  }
+  ring(dial,0.055,0.0016,[0,0,0.041],brass)
   cylinder(dial, 0.058, 0.015, [0, 0, 0.033], steel, front)
   box(dial, [0.005, 0.031, 0.004], [0, 0.039, 0.041], black)
   label(radio, 0.294, 0.042, [0.156, 0.057, 0.118], "PROPERTY OF THE WORLD'S NEXT BIGGEST DJ.", '#f7be44')
@@ -91,17 +97,40 @@ export function music(north, k) {
     cylinder(deck, 0.116, 0.02, [x, 0.269, 0], black)
     cylinder(deck, 0.098, 0.009, [x, 0.281, 0], brass)
     for (let j = 0; j < 3; j++) cylinder(deck, 0.023, 0.006, [x + 0.06 * Math.sin(j * 2.094), 0.287, 0.06 * Math.cos(j * 2.094)], iron)
-    label(deck, 0.123, 0.067, [x, 0.158, 0.219], '╱  VU  ╲', '#ffce80')
+    cylinder(deck,0.016,0.016,[x,0.291,0],steel)
+    box(deck,[0.142,0.084,0.007],[x,0.158,0.219],iron,0.003)
+    const meter = k.ink('meter',512,256,(ctx,w,h)=>{
+      ctx.fillStyle='#ffdf9e'
+      ctx.fillRect(0,0,w,h)
+      ctx.translate(w/2,286)
+      for (let n=-12;n<=12;n++) {
+        ctx.save()
+        ctx.rotate(n*0.069)
+        ctx.fillStyle=n>6 ? '#a82f1a' : '#2b2114'
+        ctx.fillRect(-2,-239,4,n%3 ? 14 : 32)
+        ctx.restore()
+      }
+      ctx.fillStyle='#25190f'
+      ctx.font='bold 45px Arial'
+      ctx.textAlign='center'
+      ctx.fillText('VU',0,-105)
+      ctx.rotate(-0.49)
+      ctx.fillRect(-3,-221,6,221)
+    })
+    plane(deck,0.129,0.069,[x,0.158,0.223],meter)
   }
   for (let i = -3; i <= 3; i++) cylinder(deck, 0.018, 0.022, [i * 0.068, 0.079, 0.226], black, front)
   for (const x of [-0.289, 0.289]) cylinder(deck, 0.043, 0.045, [x, 0.139, 0.239], iron, front)
+  k.batchProp(deck)
   // Lay the padded headband on its side with metal yokes and separate ear cushions.
   ring(desk, 0.138, 0.014, [0.343, 0.068, 0.226], black, flat, Math.PI)
   ring(desk, 0.153, 0.004, [0.343, 0.068, 0.226], steel, flat, Math.PI)
   for (const sign of [-1, 1]) {
     const x = 0.343 + sign * 0.135
     const ear = group(desk, [x, 0.068, 0.251], [0, sign * 0.36, 0])
-    cylinder(ear, 0.064, 0.042, [0, 0, 0], iron, sideways)
+    k.turned(ear,[[0,-0.022],[0.057,-0.022],[0.064,-0.015],[0.064,0.012],[0.061,0.019],[0.05,0.024],[0,0.024]],
+      [0,0,0],iron,[0,0,-sign*halfPi])
+    cylinder(ear,0.047,0.005,[-sign*0.022,0,0],material('fabric',0x342c28),sideways)
     cylinder(ear, 0.053, 0.009, [sign * 0.023, 0, 0], steel, sideways)
     ring(ear, 0.052, 0.016, [-sign * 0.028, 0, 0], black, [0, halfPi, 0])
     ring(ear, 0.061, 0.004, [sign * 0.02, 0, 0], brass, [0, halfPi, 0])
@@ -110,7 +139,10 @@ export function music(north, k) {
   for (const x of [-0.66, 0.66]) {
     const speaker = group(desk, [x, -0.408, 0])
     box(speaker, [0.319, 0.474, 0.35], [0, 0, 0], black, 0.014)
-    cylinder(speaker, 0.113, 0.022, [0, -0.068, 0.18], brass, front)
+    k.turned(speaker,[[0.119,0],[0.119,0.018],[0.114,0.026],[0.094,0.026],[0.05,0.001],[0,0]],
+      [0,-0.068,0.176],material('fabric',0x393638),front)
+    ring(speaker,0.102,0.009,[0,-0.068,0.201],black)
+    ring(speaker,0.117,0.003,[0,-0.068,0.2],brass)
     cylinder(speaker, 0.06, 0.024, [0, 0.124, 0.18], iron, front)
     oval(speaker, [0.046, 0.046, 0.024], [0, -0.068, 0.198], black)
   }
@@ -135,7 +167,7 @@ export function music(north, k) {
   })
   glaze.roughness = 0.24
   mesh(mug,cup,glaze,[0,0,0],[0,Math.PI,0])
-  const handle = material('plastic',0xfff6e3)
+  const handle = material('ceramic',0xfff6e3)
   handle.roughness = 0.24
   cord(mug,[[-0.058,0.119,0],[-0.09,0.118,0],[-0.105,0.092,0],
     [-0.098,0.059,0],[-0.058,0.034,0]],0.009,handle)

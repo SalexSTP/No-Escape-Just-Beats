@@ -1,3 +1,4 @@
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import RAPIER from '@dimforge/rapier3d-compat'
@@ -28,9 +29,34 @@ export function createKit(world, interactions, inspect) {
     part.castShadow = part.receiveShadow = !mat.isMeshBasicMaterial
     return part
   }
+  // Profiles run from the bottom rim upwards, then back down the inside.
+  function turned(parent, profile, pos, mat, rot, segments = 28) {
+    const geo = shared('turn' + segments + '/' + profile, () =>
+      new T.LatheGeometry(profile.map(([r,y]) => new T.Vector2(r,y)),segments))
+    return mesh(parent,geo,mat,pos,rot)
+  }
+  function screw(parent,x,y,z,r = 0.006) {
+    const head = shared('hex' + r, () => new T.CylinderGeometry(r*0.88,r,r*0.58,6))
+    mesh(parent,head,paints.steel,[x,y,z+r*0.27],front)
+    box(parent,[r*1.22,r*0.21,r*0.06],[x,y,z+r*0.57],paints.black,0,[0,0,(x+y)*8])
+  }
   function box(parent, size, pos, mat, bevel = 0, rot) {
-    const geo = shared('box' + size + '/' + bevel, () => bevel
-      ? new RoundedBoxGeometry(...size, 1, bevel) : new T.BoxGeometry(...size))
+    const timber = mat.userData.timber
+    const vertical = timber && size[1] > Math.max(size[0],size[2])
+    const geo = shared('box' + size + '/' + bevel + '/' + !!timber, () => {
+      const shape = bevel ? new RoundedBoxGeometry(...size, 1, bevel) : new T.BoxGeometry(...size)
+      if (timber) {
+        const { position:p, normal:n, uv } = shape.attributes
+        for (let i=0;i<p.count;i++) {
+          const side = Math.abs(n.getX(i)) > 0.65
+          const top = Math.abs(n.getY(i)) > 0.65
+          const u = side ? p.getZ(i) : p.getX(i)
+          const v = top ? p.getZ(i) : p.getY(i)
+          uv.setXY(i, (vertical ? v : u)/1.35+0.5, (vertical ? u : v)/0.67+0.5)
+        }
+      }
+      return shape
+    })
     return mesh(parent, geo, mat, pos, rot)
   }
   function cylinder(parent, radius, length, pos, mat, rot, top = radius) {
@@ -105,7 +131,25 @@ export function createKit(world, interactions, inspect) {
       prompt: 'Inspect ' + name, enabled: accessible, inspect: show, use: show,
     })
   }
-  return { ...paints, group, mesh, box, solid, cylinder, oval, ring, cord, plane, contact, label, collider, register }
+  // Bake only decorative subtrees with no pivots, targets or dynamic materials.
+  function batchProp(root) {
+    const groups = new Map()
+    root.updateWorldMatrix(true,true)
+    const inverse = root.matrixWorld.clone().invert()
+    root.traverse(part=>{
+      if (!part.isMesh) return
+      const geo = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone()
+      geo.applyMatrix4(new T.Matrix4().multiplyMatrices(inverse,part.matrixWorld))
+      for (const attr of Object.keys(geo.attributes)) {
+        if (!['position','normal','uv','uv1'].includes(attr)) geo.deleteAttribute(attr)
+      }
+      if (!groups.has(part.material)) groups.set(part.material,[])
+      groups.get(part.material).push(geo)
+    })
+    root.clear()
+    for (const [mat,parts] of groups) mesh(root,mergeGeometries(parts),mat,[0,0,0])
+  }
+  return { ...paints, batchProp, group, mesh, turned, screw, box, solid, cylinder, oval, ring, cord, plane, contact, label, collider, register }
 }
 
 // Combine only identical static siblings. Moving parts and interaction roots stay independent.

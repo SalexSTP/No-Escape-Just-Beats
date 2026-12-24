@@ -8,7 +8,9 @@ No Escape, Just Beats is planned as a desktop first-person puzzle and stealth co
 2. Explore the house during a grace period, investigate clues and avoid Mr. X during the hunt. Collect four key fragments and uncover the final access code.
 3. Escape through the front door. Future systems include spatial sound, musical distractions, achievements, cinematics and multiple endings.
 
-## Current scope · Phase 05.3
+## Current scope · Phase 05.4.1
+
+Mr. X maintains the music bench, radio, records, posters and music box. Their clean finishes contrast with scratched utility enamel, worn toys, faded fabric and moisture around the plumbing. Wear stays off clues, displays and the removable fuses. Carton wear follows the folds and edges while preserving each puzzle color.
 
 Chapter I is a 7 m wide, 6 m deep, 2.6 m tall concrete basement with 0.20 m perimeter walls. One world unit equals a meter. The floor center is (0, 0, 0). East is +X, up is +Y and north is −Z. The rug spans 2.5 × 1.8 m. Both characters spawn on it at (0, 0, 0.38) plus the 0.01 m collision margin, facing north.
 
