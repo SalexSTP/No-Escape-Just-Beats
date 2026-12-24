@@ -60,7 +60,7 @@ export class PlayerInput {
 
   // Begin, Resume and puzzle completion share the same lock failure fallback.
   request() {
-    if (this.pending || this.disposed) return
+    if (this.pending || this.disposed || this.session.ended) return
     this.pending = true
     try {
       const request = this.canvas.requestPointerLock()

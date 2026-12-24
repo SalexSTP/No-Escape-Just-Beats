@@ -1,8 +1,13 @@
+import { formatTime } from '../systems/ChapterClock.js'
 import { items } from '../puzzles/Generation.js'
 
 export class GameplayHUD {
   constructor() {
     this.root = document.querySelector('#hud')
+    this.timers = document.querySelector('#timers')
+    this.main = document.querySelector('#countdown')
+    this.warning = document.querySelector('#flood-warning')
+    this.flood = document.querySelector('#flood-time')
     this.prompt = document.querySelector('#prompt')
     this.message = document.querySelector('#lock-error')
     this.message.hidden = true
@@ -14,6 +19,21 @@ export class GameplayHUD {
     if (target) {
       const text = '[E] ' + (target.prompt ?? target.name)
       if (this.prompt.textContent !== text) this.prompt.textContent = text
+    }
+  }
+
+  countdown(clock) {
+    const seconds = Math.ceil(clock.remaining)
+    if (seconds !== this.seconds) {
+      this.seconds = seconds
+      this.main.textContent = formatTime(seconds)
+      this.main.className = seconds <= 30 ? 'critical' : seconds <= 60 ? 'urgent' : ''
+    }
+    const flood = clock.floodRemaining === null ? null : Math.ceil(clock.floodRemaining)
+    if (flood !== this.floodSeconds) {
+      this.floodSeconds = flood
+      this.warning.hidden = flood === null
+      this.flood.textContent = flood === null ? '' : formatTime(flood)
     }
   }
 
@@ -34,7 +54,7 @@ export class GameplayHUD {
   }
 
   dispose() {
-    this.root.hidden = this.message.hidden = true
+    this.timers.hidden = this.root.hidden = this.message.hidden = true
     document.querySelector('#slots').replaceChildren()
   }
 }

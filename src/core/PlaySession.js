@@ -1,3 +1,6 @@
+import { ChapterClock } from '../systems/ChapterClock.js'
+import { Flood } from '../world/basement/Flood.js'
+import { awardEscape } from '../ui/Collections.js'
 import { PuzzleManager } from '../puzzles/PuzzleManager.js'
 import { initialState, items } from '../puzzles/Generation.js'
 import { PuzzleWorld } from '../world/basement/PuzzleWorld.js'
@@ -20,7 +23,7 @@ export class PlaySession {
   scene = new Scene()
   inventory = new Inventory()
 
-  elapsedSinceSave = 0
+  lastCheckpoint = 0
 
   constructor(game, run, saved) {
     this.game = game
@@ -36,6 +39,7 @@ export class PlaySession {
 
   initialize(saved) {
     const { game, run } = this
+    this.clock = new ChapterClock(saved?.clock)
     this.physics = game.physics.fork()
     this.player = new PlayerController(this.physics.world, spawn, game.settings)
     this.camera = this.player.camera
@@ -51,14 +55,28 @@ export class PlaySession {
     this.world = new PuzzleWorld(this, saved?.doors[doorId])
     this.held = new EquippedItemSystem(this)
     this.ui = new PuzzleUI(this)
+    this.flood = new Flood(this)
+    // Reject input that arrives after a deadline, even between animation frames.
+    for (const type of ['keydown','pointerdown','pointermove','pointerup','wheel','click']) {
+      this.ui.events.listen(document,type,event=>{
+        if (this.chapterActive && !this.checkTime()) event.stopImmediatePropagation()
+      },true)
+    }
     const listen = (type, handler) => this.ui.events.listen(this.puzzles, type, handler)
-    listen('flood-threshold', () => game.audio.cue('alarm'))
+    listen('flood-threshold', () => {
+      if (!this.clock.flood()) return
+      game.audio.cue('alarm')
+      this.flood.audio('alarm')
+      this.flood.flow(true,this.clock.floodRemaining)
+      this.flood.update(this.clock.floodRemaining,this.camera,game.settings.values.reduced)
+    })
     listen('wrong-code', () => game.audio.cue('error'))
     listen('puzzle-solved', ({ detail }) => game.audio.cue(({ 4: 'radio', 6: 'box' })[detail.id] ?? 'solved'))
     listen('change', () => {
+      if (this.ended) return
       this.world.sync()
       // Continuous tuning is checkpointed on close, page hide or the periodic save.
-      if (this.ui.drag && !this.puzzles.solved(this.puzzles.current)) return
+      if (this.ui.drag && [4,6,7,8].includes(this.puzzles.current) && !this.puzzles.solved(this.puzzles.current)) return
       this.save()
     })
     this.room.setShadowSize(game.settings.values.shadows)
@@ -70,6 +88,7 @@ export class PlaySession {
       this.usedFallback = !this.player.restore(saved.player, threshold ? { ...bounds, halfDepth: 3.2 } : bounds)
       this.physics.step()
     }
+    this.flood.update(this.clock.floodRemaining,this.camera,game.settings.values.reduced)
     this.input = new PlayerInput(this, game.renderer.webgl.domElement)
   }
 
@@ -87,15 +106,58 @@ export class PlaySession {
     this.save()
   }
 
-  // Future chapter clocks can run during intentional interactions without driving movement.
+  checkTime() {
+    const outcome = this.clock.tick()
+    if (outcome) this.endChapter(outcome)
+    return !outcome
+  }
+
+  suspend() {
+    this.clock.pause()
+    if (!this.checkTime()) return
+    this.input.interrupt()
+    if (this.chapterActive) {
+      this.flood.flow(false)
+      this.save()
+    }
+  }
+
+  resumeVisible() {
+    if (!this.chapterActive) return
+    this.clock.resume()
+    if (this.clock.floodRemaining !== null) this.flood.flow(true,this.clock.floodRemaining)
+  }
+
+  endChapter(outcome, escape) {
+    if (this.ended) return
+    this.ended = true
+    const { game,run } = this
+    run.state = escape ? 'escaped' : 'failed'
+    game.state.enter(escape ? State.ESCAPED : State.GAME_OVER)
+    this.input.release()
+    this.hud.countdown(this.clock)
+    this.flood.update(this.clock.floodRemaining,this.camera,game.settings.values.reduced)
+    this.closePuzzle()
+    this.hud.root.hidden = this.hud.timers.hidden = true
+    if (this.clock.floodRemaining !== null) {
+      this.flood.flow(false)
+      this.flood.audio('underwater',false)
+      this.flood.audio('end',outcome)
+    }
+    if (!game.saves.finish(escape ? snapshot(this) : run,escape)) game.menu.notify('Could not update the saved run. Check browser storage or other tabs.')
+    if (escape) awardEscape(escape)
+    game.loop.pause()
+    game.menu.chapterEnd(outcome,escape).catch(game.fail)
+  }
+
   get chapterActive() {
     return [State.BASEMENT, State.PUZZLE, State.INVENTORY].includes(this.game.state.current)
   }
 
   save() {
-    if (this.game.state.current === State.ESCAPED) return false
+    if (this.ended) return false
     if (this.game.session !== this || this.game.state.current === State.LOADING || this.run.state !== 'active') return false
-    this.elapsedSinceSave = 0
+    this.lastCheckpoint = this.clock.elapsed
     const saved = this.game.saves.write(snapshot(this))
     if (!saved) this.game.menu.notify('Could not save this run. Check browser storage or other tabs.')
     return saved
@@ -106,16 +168,29 @@ export class PlaySession {
   }
 
   activate() {
+    if (this.ended) return
+    const first = !this.clock.started
+    this.clock.resume()
+    if (this.clock.floodRemaining !== null) this.flood.flow(true,this.clock.floodRemaining)
     this.game.loop.resetTiming()
     this.player.resetInterpolation()
     this.hud.message.hidden = true
     this.game.state.enter(State.BASEMENT)
     this.game.menu.show('playing', false)
     this.hud.root.hidden = false
+    this.hud.timers.hidden = false
+    if (first) this.save()
     this.update(0)
   }
 
   screen(state, page) {
+    if (this.ended) return
+    if (state === State.PAUSED) {
+      this.clock.pause()
+      if (!this.checkTime()) return
+      this.hud.timers.hidden = true
+      if (this.clock.floodRemaining !== null) this.flood.flow(false)
+    }
     if (state !== State.PUZZLE) this.closePuzzle()
     this.game.state.enter(state)
     this.hud.root.hidden = true
@@ -141,7 +216,7 @@ export class PlaySession {
   }
 
   fixedUpdate(dt) {
-    if (!this.chapterActive) return
+    if (!this.chapterActive || !this.checkTime()) return
     if (this.active) {
       this.player.fixedUpdate(dt, this.input.keys)
       const door = this.room.door
@@ -153,18 +228,18 @@ export class PlaySession {
       }
       this.physics.step()
       const { x, z } = this.player.physics.feet
-      if (!door.locked && Math.abs(x) < 0.32 && z >= 2.92) {
-        // Keep the last unlocked checkpoint. This is a development boundary, not victory.
-        this.screen(State.ESCAPED, 'escaped')
-        return
+      if (!door.locked && door.angle > 0 && Math.abs(x) < 0.32 && z >= 2.92) {
+        const escape = this.clock.escape()
+        this.endChapter(this.clock.outcome,escape)
       }
     }
-    this.elapsedSinceSave += dt
-    if (this.elapsedSinceSave >= autosaveInterval) this.save()
   }
 
   update(dt, alpha) {
-    if (!this.chapterActive) return
+    if (!this.chapterActive || !this.checkTime()) return
+    const interval = this.clock.floodRemaining === null ? autosaveInterval : 1
+    if (this.clock.elapsed - this.lastCheckpoint >= interval) this.save()
+    this.hud.countdown(this.clock)
     if (this.active) {
       if (!this.restoreView) this.player.update(dt, alpha)
       this.restoreView = false
@@ -174,6 +249,7 @@ export class PlaySession {
     this.held.update(dt)
     this.world.update(dt)
     if (this.ui.rootObject) this.ui.update(dt)
+    this.flood.update(this.clock.floodRemaining,this.camera,this.game.settings.values.reduced)
   }
 
   dispose() {

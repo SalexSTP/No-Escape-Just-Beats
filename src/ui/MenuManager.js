@@ -1,3 +1,4 @@
+import { formatTime } from '../systems/ChapterClock.js'
 import { generate } from '../puzzles/Generation.js'
 import { newRun } from '../systems/SaveManager.js'
 import { characters } from '../config/characters.js'
@@ -102,7 +103,7 @@ export class MenuManager {
   keydown = event => {
     if (this.dialog.open || this.busy || this.page === 'playing' || event.ctrlKey || event.altKey || event.metaKey) return
     if (this.game.session && event.key === 'Escape') {
-      if (event.repeat || this.page === 'escaped') return
+      if (event.repeat || this.game.session.ended) return
       if (this.page === 'puzzle' || this.page === 'inventory') return this.act('resume')
       if (this.page === 'settings' || this.page === 'controls') this.show('pause')
       else if (this.page !== 'pause') this.game.session.screen(State.PAUSED, 'pause')
@@ -159,7 +160,36 @@ export class MenuManager {
     this.dialog.showModal()
   }
 
+  fresh(characterId) {
+    const run = newRun(characterId)
+    const previous = this.game.session?.run.config ?? this.game.saves.read().run?.puzzles.config
+    const order = this.lastOrder ?? previous?.order ?? this.game.saves.completedOrder()
+    run.config = generate(Math.random, previous?.fm, previous?.boxes.length, order)
+    return this.transition(run).catch(this.game.fail)
+  }
+
+  async chapterEnd(outcome,escape) {
+    this.busy = this.root.inert = true
+    this.fade.classList.add('black')
+    await animated(this.fade)
+    if (this.disposed) return
+    if (escape) {
+      document.querySelector('#escape-time').textContent = formatTime(Math.floor(escape.elapsed))
+      document.querySelector('#time-left').textContent = formatTime(escape.remaining)
+      document.querySelector('#grace').textContent = formatTime(escape.grace)
+      renderCollections()
+    } else {
+      document.querySelector('#failure h2').textContent = outcome === 'flooded' ? 'FLOODED' : "TIME'S UP"
+    }
+    this.root.inert = false
+    this.show(escape ? 'escaped' : 'failure')
+    this.fade.classList.remove('black')
+    await animated(this.fade)
+    this.busy = false
+  }
+
   act(action) {
+    if (action === 'retry') return this.fresh(this.game.session.run.characterId)
     if (action === 'exit' || action === 'restart') return this.confirm(action)
     if (action === 'reset') return this.settings.change('reset')
     if (action === 'resume') {
@@ -173,13 +203,7 @@ export class MenuManager {
     }
     if (action === 'start') {
       const choice = this.picker.querySelector('input:checked')
-      if (choice) {
-        const run = newRun(choice.value)
-        const previous = this.game.saves.read().run?.puzzles.config
-        const order = this.lastOrder ?? previous?.order ?? this.game.saves.completedOrder()
-        run.config = generate(Math.random, previous?.fm, previous?.boxes.length, order)
-        this.transition(run).catch(this.game.fail)
-      }
+      if (choice) return this.fresh(choice.value)
       return
     }
     if (action === 'continue') {
@@ -273,7 +297,7 @@ export class MenuManager {
     this.busy = false
     if (!confirm) return
     if (this.confirmAction === 'new') this.show('characters')
-    if (this.confirmAction === 'restart') this.transition(this.game.session.run).catch(this.game.fail)
+    if (this.confirmAction === 'restart') this.fresh(this.game.session.run.characterId)
     if (this.confirmAction === 'discard') this.transition().catch(this.game.fail)
     if (this.confirmAction === 'exit') {
       this.show('ended')

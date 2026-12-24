@@ -18,16 +18,30 @@ const achievements = [
   ['escape', 'No Escape? Just Watch Me.', 'Successfully complete the game.'],
 ]
 
+const key = 'nejb.achievements.v1'
+
+export function awardEscape(escape) {
+  const saved = readData(key)
+  const progress = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}
+  const unlocked = []
+  if (escape.elapsed < 120 && !progress.speed) unlocked.push('speed')
+  if (escape.flooded && !progress.swim) unlocked.push('swim')
+  if (unlocked.length) {
+    for (const id of unlocked) progress[id] = true
+    if (saveData(key,progress)) {
+      for (const id of unlocked) document.dispatchEvent(new CustomEvent('achievement-unlocked',{detail:{id}}))
+    }
+  }
+}
+
 export function renderCollections() {
   document.querySelector('#keys').innerHTML = controls.map(([key, action]) => {
     const caps = key === 'W A S D' ? key.split(' ') : [key]
     return `<li><span>${caps.map(k => '<kbd>' + k + '</kbd>').join(' ')}</span>${action}</li>`
   }).join('')
 
-  const key = 'nejb.achievements.v1'
   const saved = readData(key)
   const progress = Object.fromEntries(achievements.map(([id]) => [id, saved?.[id] === true]))
-  saveData(key, progress)
   const count = Object.values(progress).filter(Boolean).length
   document.querySelector('#progress').textContent = count + '/' + achievements.length
   document.querySelector('#awards').innerHTML = achievements.map(([id, title, description]) =>

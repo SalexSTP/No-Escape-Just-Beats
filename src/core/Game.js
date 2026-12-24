@@ -67,7 +67,10 @@ export class Game {
     })
     this.events.listen(window, 'resize', this.resize)
     this.events.listen(document, 'visibilitychange', this.syncVisibility)
-    this.events.listen(window, 'pagehide', () => this.session?.save())
+    this.events.listen(window, 'pagehide', this.suspend)
+    this.events.listen(window, 'pageshow', this.syncVisibility)
+    this.events.listen(document, 'freeze', this.suspend)
+    this.events.listen(document, 'resume', this.syncVisibility)
     this.menu = new MenuManager(this)
     this.state.ready()
     this.syncVisibility()
@@ -103,7 +106,7 @@ export class Game {
   }
 
   enter(state) {
-    if (this.session && (state === State.VICTORY || state === State.GAME_OVER)) {
+    if (this.session && state === State.VICTORY) {
       this.session.run.state = 'completed'
       this.saves.clearCompleted(this.session.run.id)
     }
@@ -120,20 +123,23 @@ export class Game {
     }
   }
 
+  suspend = () => {
+    this.session?.suspend()
+    this.loop.pause()
+  }
+
   syncVisibility = () => {
     if (this.state.current === State.SESSION_ENDED) {
       this.loop.pause()
       this.audio.stopMenu()
       this.fpsCounter.reset()
-    } else if (document.hidden) {
-      if (this.session) {
-        const wasPlaying = this.session.active
-        this.session.input.interrupt()
-        // Active play saves through pause. Other screens still need a snapshot.
-        if (!wasPlaying) this.session.save()
-      } else this.state.pause()
+    } else if (this.session?.ended && this.state.current !== State.LOADING) {
       this.loop.pause()
+    } else if (document.hidden) {
+      if (!this.session) this.state.pause()
+      this.suspend()
     } else {
+      this.session?.resumeVisible()
       if (!this.session) this.state.resume()
       this.fpsCounter.reset()
       this.loop.resume()

@@ -4,11 +4,11 @@ No Escape, Just Beats is planned as a desktop first-person puzzle and stealth co
 
 ## Planned progression
 
-1. Escape a locked basement within five minutes by solving ten interconnected puzzles. The puzzles are randomized now. Timing and flooding are future work.
+1. Escape a locked basement within five minutes by solving ten interconnected puzzles. Three incorrect submissions start a second, 30-second deadline.
 2. Explore the house during a grace period, investigate clues and avoid Mr. X during the hunt. Collect four key fragments and uncover the final access code.
 3. Escape through the front door. Future systems include spatial sound, musical distractions, achievements, cinematics and multiple endings.
 
-## Current scope · Phase 05.4.1
+## Current scope · Phase 06
 
 Mr. X maintains the music bench, radio, records, posters and music box. Their clean finishes contrast with scratched utility enamel, worn toys, faded fabric and moisture around the plumbing. Wear stays off clues, displays and the removable fuses. Carton wear follows the folds and edges while preserving each puzzle color.
 
@@ -47,7 +47,7 @@ Static siblings with identical geometry and materials are instanced where possib
 4. **Collide.** PlayerPhysics asks Rapier's kinematic character controller for a safe displacement before moving a standalone capsule. Collision groups separate player and scenery. Slide, a 0.21 m automatic step, 0.23 m ground snap and 45° slope limits support stairs and walls. The capsule radius is 0.20 m. Its total height changes from 1.25 to 0.80 m by shifting its center above the same foot position. Rapier takes half the cylindrical length, so `height / 2 - radius` gives 0.425 m standing and 0.20 m crouching. Both rounded caps count toward total height. On flat static ground, the controller waits for a stable contact and zero horizontal velocity before skipping idle corrections. A standing shape query excludes the player and prevents standing without overhead clearance.
 5. **See and hear.** Camera eye heights are 1.15 and 0.70 m above the feet. The renderer blends the previous and current fixed positions by the remaining fraction of a step. Only physics writes the capsule position. Both samples start together on spawn and resume. Step smoothing, bob and a 75° to 80° sprint FOV affect only the view. Reduced motion suppresses those effects. PlayerController.motion exposes actual speed, stance, ground contact, surface, step count and elapsed time since the last step. The mixer synthesizes radio noise, melodies and the alarm.
 6. **Interact.** A Three.js ray travels two meters from the center of the view. The nearest visible mesh blocks everything behind it. Walking up its parent chain maps nested geometry to a registered root. A disabled or unregistered first hit offers no action. The first hit must be within the target radius and pass its visibility, enabled and optional accessibility checks. E activates the first enabled world target.
-7. **Reset.** PlaySession owns the temporary scene, input listeners, separate Rapier world and inventory. Confirmed Restart releases them and creates a fresh session with the same run ID, creation time, layout and character. Save & Main Menu writes a snapshot before releasing them and returning to the studio. Both paths use the original renderer and animation loop. The permanent settings store and achievement flags live outside this session.
+7. **Reset.** PlaySession owns the temporary scene, input listeners, separate Rapier world and inventory. Confirmed Restart releases them and creates a fresh session with a new ID, randomized layout and the same character. Save & Main Menu writes a snapshot before releasing them and returning to the studio. Both paths use the original renderer and animation loop. The permanent settings store and achievement flags live outside this session.
 
 ## Characters and future rendering
 
@@ -57,6 +57,20 @@ The planned paths are `public/assets/models/characters/player-boy.glb` and `publ
 
 For mirrors, assign the future body and each descendant mesh to layer 1. Keep the primary camera on layer 0 and enable both layers on the reflection camera. Let the shadow pass include the body and enable shadow casting on its meshes. Render first-person hands separately so they can be excluded from reflections. The inspection mirror uses a 768 × 768 planar reflection on rectangular glass. The reversed card is mounted on the inside of a shelf rail at the point where the reflected viewing ray meets it at the generated angle. Alignment within two degrees records completion. The paper remains fixed throughout. Mechanism views exclude their separate clue on layer 3. No player body or arm models are loaded.
 
+## Basement deadlines and escape
+
+ChapterClock samples monotonic time in integer milliseconds. It is independent of GameLoop’s capped physics steps. Timing starts on the first successful mouse capture. Intentional releases for inventory, paper, puzzles and keypad entry leave it running, as does a moving door. A real pause or suspension freezes both deadlines. On return, hidden device views resume their clocks and paused gameplay waits for capture. The top countdown turns amber at 60 seconds and red at 30.
+
+The first deadline is 300 seconds of active play. The one-shot flood threshold sets a second deadline 30 active seconds after the third complete wrong entry. An overdue frame stops at the earlier deadline. Exact ties resolve to TIME'S UP. FLOODED and TIME'S UP use the same guarded transition through black. Both freeze input and simulation and provide a fresh retry or the main menu.
+
+The flood surface rises linearly from 0 to 1.68 m. The existing renderer shades a transparent rippled mesh with the room lights and environment map. The surface ignores raycasts, never touches Rapier and becomes clearer in close-ups. The camera gets a blue-green fog below water. Reduced motion freezes ripples and the emergency light pulse. The initial Low grid uses fewer vertices. Preset resolution and shadows still apply. The physical alarm and original alarm cue are reused. Flow and underwater sounds await authorized assets.
+
+The keypad checks all ten puzzles including its own code entry. It releases the bolt. The player must press E on the door and physically cross the open threshold at Z ≥ 2.92 m and |X| < 0.32 m. Only that crossing grants Speedrunner for elapsed time strictly below 120 seconds or Swimming Lessons for escaping during a flood. Achievement flags are independent and each unlock event fires once. Chapter completion leaves the overall game unfinished.
+
 ## Active run format
 
-Schema 5 stores the run identity, character, player pose, inventory IDs, device state and exit door in nejb.save.activeRun. Puzzle state includes the equipped ID, battery and key installation, UV power and paper placement. Saves validate item ownership, prerequisites and the alarm flag. Continue rebuilds room geometry before checking the saved pose. See [Basement puzzles](BASEMENT_PUZZLES.md).
+Schema 6 stores the run identity, character, player pose, inventory IDs, device state and exit door in nejb.save.activeRun. Puzzle state includes the equipped ID, battery and key installation, UV power and paper placement. Saves validate item ownership, prerequisites and the alarm flag. Continue rebuilds room geometry before checking the saved pose. See [Basement puzzles](BASEMENT_PUZZLES.md).
+
+The clock snapshot contains started, elapsed, remaining and floodRemaining in seconds. A null floodRemaining means no flood. The puzzle flag and attempt count must agree. Continue loads the same deadlines, water level, lighting, door pose and puzzle layout. No wall-clock time is deducted offline. The active slot updates on changes, pause, suspension, every five active seconds and every second during flooding. Schema 4 and 5 runs keep their progress and start with 300 seconds, plus 30 seconds if already alarmed. Earlier versions require a new run.
+
+Both failures and successful exits remove the active run. A successful crossing stores the versioned nejb.chapter1.escaped handoff with the run ID, character, completed puzzle state, door, inventory, elapsed and remaining seconds, flood status and grace. Grace equals remaining basement seconds plus 60. Later failures leave the last handoff intact. A future house loader can read this record independently of Continue Run.

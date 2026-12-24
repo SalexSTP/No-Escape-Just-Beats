@@ -1,3 +1,4 @@
+import { initialClock, validClock } from './ChapterClock.js'
 import { validPuzzles } from '../puzzles/Validation.js'
 import { characters } from '../config/characters.js'
 import { playerConfig } from '../config/playerConfig.js'
@@ -5,8 +6,9 @@ import { roomId, doorId } from '../world/basement/Layout.js'
 
 export const saveKey = 'nejb.save.activeRun'
 const completedOrderKey = 'nejb.lastSymbolOrder'
-const schemaVersion = 5
-export const autosaveInterval = 15
+export const chapterKey = 'nejb.chapter1.escaped'
+const schemaVersion = 6
+export const autosaveInterval = 5
 
 export function newRun(characterId) {
   const id = Array.from(crypto.getRandomValues(new Uint8Array(16)),
@@ -29,7 +31,7 @@ export function validSave(data) {
   if (!player?.position || typeof player.crouching !== 'boolean') return false
   if (![player.position.x, player.position.y, player.position.z, player.yaw, player.pitch].every(Number.isFinite)) return false
   if (Math.abs(player.pitch) > playerConfig.pitchLimit) return false
-  return validPuzzles(data.puzzles, data.inventory, data.doors?.[doorId])
+  return validClock(data.clock, data.puzzles?.floodTriggered) && validPuzzles(data.puzzles, data.inventory, data.doors?.[doorId])
 }
 
 export function snapshot(session) {
@@ -41,6 +43,7 @@ export function snapshot(session) {
     environment: run.environment, state: run.state,
     player: { position: { x, y, z }, yaw: player.yaw, pitch: player.pitch, crouching: player.physics.crouching },
     inventory: inventory.slots.filter(Boolean).map(item => item.id),
+    clock: session.clock.snapshot(),
     puzzles: structuredClone(session.puzzles.state),
     doors: { [doorId]: { locked: room.door.locked, angle: room.door.angle, targetAngle: room.door.targetAngle } },
   }
@@ -76,6 +79,10 @@ export class SaveManager {
           run.puzzles.power = false
         }
         if (run.puzzles.equipped === obsolete) run.puzzles.equipped = null
+        run.version = 5
+      }
+      if (run?.version === 5 && run.puzzles) {
+        run.clock = initialClock(run.puzzles.floodTriggered)
         run.version = schemaVersion
       }
       if (validSave(run)) return { run }
@@ -98,6 +105,24 @@ export class SaveManager {
     } catch {
       return false
     }
+  }
+
+  finish(run, escape) {
+    // A previous escape remains available even if a later attempt fails.
+    if (!escape) return this.clearCompleted(run.id)
+    try {
+      const storage = this.storage()
+      if (storage.getItem(saveKey) !== this.expected || JSON.parse(this.expected)?.id !== run.id) return false
+      storage.setItem(chapterKey, JSON.stringify({
+        version:1, id:run.id, characterId:run.characterId, completedAt:Date.now(),
+        basementComplete:true, next:'house', ...escape,
+        puzzles:run.puzzles, inventory:run.inventory, doors:run.doors,
+      }))
+    } catch {
+      this.clearCompleted(run.id)
+      return false
+    }
+    return this.clearCompleted(run.id)
   }
 
   completedOrder() {

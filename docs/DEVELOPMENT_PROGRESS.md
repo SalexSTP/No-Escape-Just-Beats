@@ -1,4 +1,4 @@
-# Development progress · 0.5.4
+# Development progress · 0.6.0
 
 ## Phase 01 · Foundation
 
@@ -88,6 +88,10 @@ Added localized moisture and paint damage around the risers, vent, light well an
 
 The radio bench and music box keep their original finishes. Tests check material isolation, wall and slab UVs, and the original carton palette across randomized layouts.
 
+## Phase 06 · Timed escape
+
+The five-minute clock and one-shot 30-second flood share an active time source. Added the dual HUD, bounded water shader, emergency illumination, underwater fog, two failure screens and the Chapter I result. Physical crossing records the house grace period and awards eligible basement achievements. Schema 6 restores both clocks and keeps the chapter handoff separate from active runs. See [deadline and save rules](GAME_DESIGN.md#basement-deadlines-and-escape).
+
 ## Remaining work
 
-The five-minute timer is reserved for Phase 06. Flooding, stairs into the house, the house itself, Mr. X, AI, spatial audio, final assets, character animation, story inventory, achievement conditions, cutscenes and endings remain unimplemented. See [asset notes](ASSET_CREDITS.md) for visual upgrades. The production bundle includes Rapier's compatibility build.
+Authorized water recordings, stairs into the house, the house itself, Mr. X, AI, spatial audio, final assets, character animation, story inventory, house achievement conditions, cutscenes and endings remain unimplemented. See [asset notes](ASSET_CREDITS.md) for visual upgrades. The production bundle includes Rapier's compatibility build.

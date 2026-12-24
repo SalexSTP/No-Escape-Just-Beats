@@ -1,10 +1,11 @@
+import { ChapterClock } from '../src/systems/ChapterClock.js'
 import { PuzzleManager } from '../src/puzzles/PuzzleManager.js'
 import { PuzzleWorld } from '../src/world/basement/PuzzleWorld.js'
 import { initialState, items, countBoxes, accessCode } from '../src/puzzles/Generation.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Scene } from 'three'
-import { SaveManager, saveKey, newRun, snapshot, validSave } from '../src/systems/SaveManager.js'
+import { SaveManager, saveKey, chapterKey, newRun, snapshot, validSave } from '../src/systems/SaveManager.js'
 import { characters } from '../src/config/characters.js'
 import { doorId, spawn, bounds } from '../src/world/basement/Layout.js'
 import { PhysicsManager } from '../src/core/PhysicsManager.js'
@@ -36,6 +37,8 @@ async function setup(t, saved) {
     if (saved?.inventory.includes(item.id)) inventory.add(item)
   }
   const session = { physics, scene, puzzles, run: saved ?? newRun('girl'), player, inventory, room, interactions }
+  session.clock = new ChapterClock(saved?.clock)
+  puzzles.addEventListener('flood-threshold',()=>session.clock.flood())
   session.world = new PuzzleWorld(session, saved?.doors[doorId])
   puzzles.addEventListener('change', () => session.world.sync())
   t.after(() => {
@@ -73,7 +76,7 @@ test('basement save restores crouched pose and orientation with the exit still l
   assert.deepEqual(manager.read(), {})
   assert.ok(manager.write(snapshot(first)))
   const data = manager.read().run
-  assert.equal(data.version, 5)
+  assert.equal(data.version, 6)
   assert.equal(data.environment, 'basement')
   assert.equal(data.characterId, 'girl')
   assert.deepEqual(data.inventory, [])
@@ -126,7 +129,7 @@ test('reject corrupt and incompatible data, preserve a valid slot on write failu
     assert.equal(memory.getItem(saveKey), malformed)
   }
   assert.ok(manager.write(valid))
-  for (const bad of [{ version: 6 }, { environment: 'unknown' }, { state: 'completed' },
+  for (const bad of [{ version: 7 }, { environment: 'unknown' }, { state: 'completed' },
     { characterId: 'constructor' }, { inventory: ['demo-tape'] }, { doors: {} }, { doors: { [doorId]: { locked: false } } },
     { player: { ...valid.player, pitch: NaN } }]) {
     assert.equal(validSave({ ...valid, ...bad }), false)
@@ -263,6 +266,15 @@ test('unlocked checkpoint restores physical props, inventory and the swung door 
   assert.equal(view.targets.get('center.sequenceNote').enabled, true)
   assert.equal(restored.room.door.locked, false)
   assert.equal(restored.room.door.angle, Math.PI / 2)
+  restored.clock.resume()
+  const escape=restored.clock.escape()
+  assert.ok(saves.finish(snapshot(restored),escape))
+  assert.equal(saves.read().run,undefined)
+  const transition=JSON.parse(memory.getItem(chapterKey))
+  assert.equal(transition.next,'house')
+  assert.equal(transition.basementComplete,true)
+  assert.equal(transition.grace,escape.grace)
+  assert.deepEqual(transition.puzzles,s)
 })
 
 test('Fixed lamp requires installed cells, fuses and manually placed paper', async t => {
@@ -322,6 +334,9 @@ test('alarm latches before any puzzle is completed and survives device close and
   const first = await setup(t)
   const p = first.puzzles
   let alarms = 0
+  let now=0
+  first.clock.now=()=>now
+  first.clock.resume()
   const listen = manager => manager.addEventListener('flood-threshold', () => alarms++)
   listen(p)
   p.open(10)
@@ -336,9 +351,24 @@ test('alarm latches before any puzzle is completed and survives device close and
     assert.equal(alarms,Number(i===3))
   }
   p.close()
+  now=11250
+  first.clock.tick()
   const data = snapshot(first)
   assert.ok(validSave(data))
   const next = await setup(t, data)
+  assert.equal(next.clock.floodRemaining,18.75)
+  assert.equal(next.clock.remaining,288.75)
+  const memory=storage()
+  const legacy={...data,version:5}
+  delete legacy.clock
+  memory.setItem(saveKey,JSON.stringify(legacy))
+  const saves=new SaveManager(()=>memory)
+  const migrated=saves.read().run
+  assert.deepEqual(migrated.clock,{started:false,remaining:300,elapsed:0,floodRemaining:30})
+  assert.deepEqual(migrated.puzzles,data.puzzles)
+  assert.ok(saves.finish(migrated,null))
+  assert.equal(saves.read().run,undefined)
+  assert.equal(memory.getItem(chapterKey),null)
   assert.ok(next.scene.getObjectByName('alarmLens').material.emissive.getHex())
   listen(next.puzzles)
   next.puzzles.open(10)
@@ -388,7 +418,7 @@ test('schema 4 retires portable UV equipment and keeps unrelated puzzle and item
   memory.setItem(saveKey,JSON.stringify(saved))
   const saves = new SaveManager(()=>memory)
   const {run} = saves.read()
-  assert.equal(run.version,5)
+  assert.equal(run.version,6)
   assert.deepEqual(run.inventory,[items.paper.id])
   assert.equal(run.puzzles.equipped,null)
   assert.ok(!run.puzzles.power && run.puzzles.installed)

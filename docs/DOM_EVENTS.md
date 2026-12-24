@@ -1,11 +1,12 @@
-# Native DOM events · Phase 05.4
+# Native DOM events · Phase 06
 
 | Location | Native events | Purpose |
 | --- | --- | --- |
-| Game.initialize, window and document | resize, visibilitychange, pagehide | Resize the drawing buffer, suspend hidden frames and save on interruption. |
+| Game.initialize, window and document | resize, visibilitychange, pagehide, pageshow, freeze, resume | Resize the drawing buffer, suspend hidden frames and save on interruption. |
 | MenuManager constructor, document, menu and dialog | click, keydown, cancel | Capture trusted audio gestures, delegate bubbling menu actions, navigate with the keyboard and dismiss confirmations. Dialog content uses stopPropagation to protect the backdrop. |
 | MenuManager constructor, buttons, window and scroll panels | pointerenter, pointerleave, pointermove, blur | Focus styling, studio parallax and native scrollbar feedback. |
 | SettingsMenu and character picker | input, change, fullscreenchange | Apply slider values, select settings or a character and synchronize browser fullscreen. |
+| PlaySession, document capture | keydown, click, pointerdown, pointermove, pointerup, wheel | Check elapsed time before processing interaction input after a long frame. |
 | PlayerInput constructor, document | pointerlockchange, pointerlockerror, mousemove, keydown, keyup, contextmenu, fullscreenchange | Gate movement and look on capture, use E for world actions, suppress the playing context menu and clear interrupted input. |
 | PlayerInput, canvas and window | dragstart, blur | Prevent canvas drag and release active movement. |
 | PuzzleUI constructor, instrument | pointerdown, pointermove, pointerup, lostpointercapture, pointercancel | Raycast physical parts, capture drags, wind, tune, align and swap parts. Primary pointer release rotates a scrap once clockwise. Moving five CSS pixels starts a drag and suppresses rotation even if the pointer returns to its starting point. Cancel clears transient gestures. |
@@ -13,3 +14,5 @@
 | PuzzleUI constructor, document and window | keydown, visibilitychange, blur | Handle keypad numbers, editing and Enter. Clear pointer capture on interruption. |
 
 EventManager tracks removal on session disposal. Delegated handlers resolve event.target.closest. Hover and scroll handlers use event.currentTarget. Menu and inventory keep normal keyboard focus. Device inputs run with movement and mouse look suspended. Click, double-click and contextmenu never open world devices. The radio ignores wheel events. PuzzleManager dispatches separate application CustomEvents for persistence and the one-shot alarm. They are distinct from the native events above.
+
+The viewport publishes basement-audio with a type and optional value for alarm, flow, rising, underwater and end. The document publishes achievement-unlocked with the new achievement ID after successful storage. Both are application CustomEvents.

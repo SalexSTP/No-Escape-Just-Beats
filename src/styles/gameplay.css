@@ -48,3 +48,37 @@ body:has(#hud:not([hidden])) canvas {
 #slots { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; padding: 0; list-style: none }
 #slots li { background: #ffffff09; border: 1px solid var(--rule); padding: 1rem; min-height: 5rem; font-size: .95rem; color: var(--muted) }
 #inventory article { width: 36rem }
+
+#timers {
+  position: fixed;
+  pointer-events: none;
+  top: clamp(8px,2vh,28px);
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  font: italic 800 clamp(26px,4.7vh,54px)/1 var(--display);
+  color: var(--gold);
+  letter-spacing: .035em;
+  text-shadow: 0 2px 6px #000, 0 0 3px #000;
+  -webkit-text-stroke: .5px #1a100b;
+}
+#countdown.urgent { color: #ff922b }
+#countdown.critical, #flood-warning { color: #ff5249 }
+#flood-warning { margin-top: .35em; font-size: .45em; letter-spacing: .1em }
+#flood-time { display: block; font-size: 1.65em; margin-top: .12em }
+#menu .chapter {
+  background: radial-gradient(ellipse at 50% 80%, #201e19, #08080b 70%);
+  justify-items: center;
+}
+.chapter small { color: var(--gold); letter-spacing: .25em; margin-bottom: 1.25rem }
+.chapter h2 { font-size: clamp(2.5rem,9vw,8rem); margin: 0 0 1.4rem }
+.chapter h2::before { display:none }
+.chapter dl { display:flex; flex-wrap:wrap; justify-content:center; gap:2em; border-block:1px solid var(--rule); padding:1em 0 }
+.chapter dt { font-size:.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:.08em }
+.chapter dd { font:italic 800 2.2em var(--display) }
+.chapter dd#grace { color:var(--gold) }
+#menu #failure { background:radial-gradient(ellipse at 50% 80%, #250e12, #070709 70%) }
+#failure small { color:#ff6558 }
+#failure button { min-width:10em }
+#failure [data-action=finish] { background:transparent; color:white; border:1px solid var(--rule) }
+#failure [data-action=finish]:hover { color:var(--gold) }
