@@ -116,9 +116,12 @@ export function electrical(north, k) {
   cord(desk,[[0.929,0.015,-0.163],[0.92,0.009,-0.202],[0.91,0.006,-0.25],
     [0.944,0.006,-0.29],[1.028,0.009,-0.263],[1.063,0.043,-0.237],
     [1.06,0.166,-0.248],[1.055,0.235,-0.292],[1.055,0.245,-0.33]],0.0055,black)
-  const toggle = group(desk,[0.866,0.041,-0.054])
-  box(desk,[0.046,0.007,0.061],[0.866,0.038,-0.054],iron,0.003)
-  box(desk,[0.039,0.003,0.054],[0.866,0.041,-0.054],black,0.001)
+  const base = [0.928,0,-0.028]
+  // Keep the switch centered on the flat front half of the base.
+  const housing = group(desk,[base[0],0.036,base[2]+0.054])
+  const toggle = group(housing,[0,0.005,0])
+  box(housing,[0.046,0.007,0.061],[0,0.002,0],iron,0.003)
+  box(housing,[0.039,0.003,0.054],[0,0.005,0],black,0.001)
   box(toggle,[0.033,0.011,0.047],[0,0.003,0],red,0.003)
   // Face the print towards the front edge of the bench (local +Z).
   for (const [mark,z] of [['I',-0.011],['O',0.011]]) {
@@ -127,9 +130,9 @@ export function electrical(north, k) {
   register(toggle,'electrical.switch','Switch','','switch')
   const tray = box(desk,[0.35,0.016,0.24],[0.39,0.012,0.18],iron,0.006)
   register(tray,'electrical.tray','Inspection plate','','surface')
-  const base = [0.928,0,-0.028]
+  // Turn only the circular shell so the enamel wear sits off to the side.
   k.turned(desk,[[0,0],[0.102,0],[0.111,0.005],[0.111,0.014],[0.106,0.026],
-    [0.099,0.033],[0.089,0.036],[0,0.036]],base,k.worn(iron,'enamel'),null,40)
+    [0.099,0.033],[0.089,0.036],[0,0.036]],base,k.worn(iron,'enamel'),[0,Math.PI/2,0],40)
   ring(desk,0.108,0.003,[0.928,0.006,-0.028],black,flat)
   k.turned(desk,[[0,0],[0.031,0],[0.029,0.014],[0.021,0.019],[0.019,0.045],[0,0.045]],
     [0.95,0.033,-0.088],steel)

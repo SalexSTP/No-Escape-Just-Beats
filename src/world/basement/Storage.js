@@ -1,5 +1,6 @@
+import { Shape, ExtrudeGeometry } from 'three'
 import { boxSlots, boxColors } from './Layout.js'
-import { front } from './BuildKit.js'
+import { front, flat } from './BuildKit.js'
 
 export function storage(scene, south, k, cartons = boxColors, placements) {
   const { group, material, box, cylinder, ring, label, register, brass, iron, steel, black } = k
@@ -59,25 +60,62 @@ export function storage(scene, south, k, cartons = boxColors, placements) {
   const pin = cylinder(root, 0.014, 0.015, [-0.355, 1.477, 0.41], iron, front)
   root.getObjectByName('leftLeaf').attach(note)
   root.getObjectByName('leftLeaf').attach(pin)
-  // The foot rests on the shelf. The yoke turns on the vertical spindle.
+  // A weighted oval foot and a continuous cast cradle around the vertical swivel.
   const stand = group(root,[0.05,1.0805,-0.103])
-  box(stand,[0.235,0.018,0.157],[0,0.009,0],iron,0.008)
-  cylinder(stand,0.043,0.014,[0,0.025,0],steel)
-  cylinder(stand,0.018,0.031,[0,0.043,0],brass)
+  const patina = k.worn(material('steel',0x7b7870),'pipe')
+  const agedBrass = k.worn(brass,'pipe')
+  k.contact(stand,0.36,0.24,[0,0.0007,0])
+  k.turned(stand,[[0,0],[0.107,0],[0.115,0.003],[0.119,0.008],[0.118,0.012],
+    [0.114,0.015],[0.104,0.016],[0.1,0.02],[0.088,0.023],[0.048,0.026],
+    [0.034,0.03],[0,0.03]],[0,0,0],patina,null,48).scale.z = 0.65
+  ring(stand,0.115,0.0016,[0,0.014,0],agedBrass,flat).scale.y = 0.65
+  k.turned(stand,[[0,0.029],[0.033,0.029],[0.03,0.035],[0.022,0.038],
+    [0.017,0.045],[0,0.045]],[0,0,0],agedBrass)
   const mirror = group(stand,[0,0.1665,0])
   register(mirror,'storage.mirror','Inspection mirror','','tool',false)
-  box(mirror,[0.374,0.012,0.027],[0,-0.113,0],steel,0.003)
+  const casting = new Shape()
+  casting.moveTo(-0.19,0)
+  casting.quadraticCurveTo(-0.19,0.019,-0.176,0.007)
+  casting.lineTo(-0.176,-0.084)
+  casting.quadraticCurveTo(-0.176,-0.105,-0.155,-0.105)
+  casting.lineTo(0.155,-0.105)
+  casting.quadraticCurveTo(0.176,-0.105,0.176,-0.084)
+  casting.lineTo(0.176,0.007)
+  casting.quadraticCurveTo(0.19,0.019,0.19,0)
+  casting.lineTo(0.19,-0.081)
+  casting.quadraticCurveTo(0.19,-0.118,0.151,-0.118)
+  casting.quadraticCurveTo(0,-0.124,-0.151,-0.118)
+  casting.quadraticCurveTo(-0.19,-0.118,-0.19,-0.081)
+  casting.closePath()
+  const cast = (parent,outline,depth,z,finish,bevel) => {
+    const geo = new ExtrudeGeometry(outline,{depth,curveSegments:18,bevelSegments:3,
+      bevelSize:bevel,bevelThickness:bevel})
+    k.mesh(parent,geo,finish,[0,0,z])
+  }
+  cast(mirror,casting,0.019,-0.0095,patina,0.0016)
   const frame = group(mirror,[0,0,0],[-0.18,0,0])
   frame.name = 'mirrorFrame'
-  box(frame,[0.34,0.192,0.014],[0,0,-0.008],iron,0.006)
-  box(frame,[0.327,0.179,0.003],[0,0,-0.0016],material('glass',0x83979f),0.001)
+  const outline = (x,y,r) => {
+    const s = new Shape()
+    s.moveTo(-x+r,-y)
+    s.lineTo(x-r,-y); s.quadraticCurveTo(x,-y,x,-y+r)
+    s.lineTo(x,y-r); s.quadraticCurveTo(x,y,x-r,y)
+    s.lineTo(-x+r,y); s.quadraticCurveTo(-x,y,-x,y-r)
+    s.lineTo(-x,-y+r); s.quadraticCurveTo(-x,-y,-x+r,-y)
+    return s
+  }
+  const rim = outline(0.17,0.096,0.009)
+  rim.holes.push(outline(0.162,0.0885,0.005))
+  cast(frame,rim,0.012,-0.009,steel,0.0012)
+  box(frame,[0.335,0.186,0.005],[0,0,-0.0125],patina,0.002)
+  box(frame,[0.324,0.177,0.007],[0,0,-0.0038],material('glass',0x80969c),0.002)
   for (const sign of [-1,1]) {
-    box(frame,[0.337,0.008,0.009],[0,sign*0.093,0],steel,0.002)
-    box(frame,[0.008,0.18,0.009],[sign*0.166,0,0],steel,0.002)
-    box(mirror,[0.012,0.134,0.027],[sign*0.181,-0.047,0],steel,0.004)
-    cylinder(mirror,0.012,0.025,[sign*0.181,0,0],brass,[0,0,Math.PI/2])
-    cylinder(mirror,0.005,0.003,[sign*0.181,0,0.014],iron,front)
-    for (const y of [-0.093,0.093]) cylinder(frame,0.003,0.002,[sign*0.157,y,0.005],brass,front)
+    const hinge = group(mirror,[sign*0.17,0,0],[0,0,-sign*Math.PI/2])
+    k.turned(hinge,[[0,0],[0.008,0],[0.008,0.02],[0.013,0.022],[0.013,0.025],
+      [0.011,0.028],[0.007,0.029],[0,0.029]],[0,0,0],agedBrass)
+    cylinder(hinge,0.005,0.001,[0,0.029,0],iron)
+    box(hinge,[0.008,0.0006,0.001],[0,0.0296,0],black)
+    k.screw(mirror,sign*0.183,0,0.011,0.0045)
   }
   // The printed face is against the back of the front rail, facing into the cabinet.
   box(root,[1.49,0.161,0.026],[0,1.406,0.23],walnut,0.003)

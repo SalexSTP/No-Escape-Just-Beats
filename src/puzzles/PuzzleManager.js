@@ -4,7 +4,7 @@ export const puzzles = [
   { id: 1, name: 'Fuse panel', requires: [] },
   { id: 2, name: 'UV inspection', requires: [1] },
   { id: 3, name: 'Torn sheet music', requires: [] },
-  { id: 4, name: 'FM receiver', requires: [] },
+  { id: 4, name: 'FM receiver', requires: [1] },
   { id: 5, name: 'Wooden blocks', requires: [] },
   { id: 6, name: 'My first remix', requires: [5] },
   { id: 7, name: 'Cabinet lock', requires: [] },
@@ -44,6 +44,7 @@ export class PuzzleManager extends EventTarget {
   }
 
   open(id) {
+    if ((id === 4 || id === 10) && !this.solved(1)) return false
     if (this.current || !puzzles[id - 1] || this.solved(id) || (id === 8 && !this.ready(8))) return false
     this.current = id
     this.emit('puzzle-opened')
@@ -182,8 +183,14 @@ export class PuzzleManager extends EventTarget {
     this.commit()
   }
 
+  recover() {
+    this.state.floodTriggered = false
+    this.state.attempts = 0
+    this.emit('change')
+  }
+
   submit(code) {
-    if (this.current !== 10 || this.solved(10)) return ''
+    if (this.current !== 10 || !this.solved(1) || this.solved(10)) return ''
     if (!/^\d{4}$/.test(code)) return 'Enter four digits.'
     if (code === accessCode(this.state.config)) {
       if (!this.ready(10)) return 'LOCKED'

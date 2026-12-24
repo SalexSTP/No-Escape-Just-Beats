@@ -44,11 +44,12 @@ test('every visible station target is reachable from a collision-free child eye 
     toys: 'block1 block2 block3 block4 blockSlots sequenceNote hiddenCompartment windingKey musicBox blankPaper',
     storage: 'cabinet padlock countingNote mirror reversedClue',
     center: 'rug sequenceNote',
+    water: 'valve0 valve1',
     exit: 'door keypad display statusLights',
   }
   const ids = Object.entries(required).flatMap(([zone, names]) => names.split(' ').map(name => zone + '.' + name))
   assert.deepEqual([...targets.keys()].sort(), ids.sort())
-  const hidden = ['center.sequenceNote', 'toys.windingKey', 'storage.mirror', 'storage.reversedClue']
+  const hidden = ['water.valve0','water.valve1','center.sequenceNote', 'toys.windingKey', 'storage.mirror', 'storage.reversedClue']
   const missed = []
   for (const [id, target] of targets) {
     assert.equal(target.enabled, !hidden.includes(id), id)
@@ -59,7 +60,7 @@ test('every visible station target is reachable from a collision-free child eye 
     if (id === 'music.radio') center.set(1.51, 1.048, -2.44)
     if (id === 'storage.box.1') center.x = -2.94
     if (id === 'storage.box.5') center.x = 2.94
-    const side = id.includes('box.')
+    const side = id.includes('box.') || id.startsWith('water.')
     const x = side ? Math.sign(center.x) * 2.12 : center.x
     const z = side ? center.z : id.startsWith('center') ? 0.63 : Math.sign(center.z) * 1.52
     assert.ok(player.physics.restore({ x, y: 0.01, z }, false, bounds), id)

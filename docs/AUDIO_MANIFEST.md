@@ -1,22 +1,24 @@
-# Basement audio · Phase 06.2
+# Basement audio · Phase 06.4
 
-The game discovers WAVs in `src/assets/audio/` at build time. Add or replace files there and rebuild. The shipped effects are original OpenAI Sound generations for this project, edited offline to mono 48 kHz, 16-bit PCM. The edits trim silence, normalize levels, soften cut points and crossfade the ambience loop boundaries. No third-party recordings are included. See [asset credits](ASSET_CREDITS.md).
+Vite discovers WAVs recursively under `src/assets/audio/`. Five supplied Sound Pack v1 WAVs remain. The 24 dry footstep excerpts are separate 48 kHz PCM16 field and studio recordings. The [pack manifest](../src/assets/audio/manifest.json) records paths relative to `src/assets/`, durations and levels. Retained splash and conversation clips are 24 kHz. See [asset credits](ASSET_CREDITS.md).
 
 ## Music
 
-**Missing** · `basement-frequency.wav` · Music channel · Supply an authorized original instrumental deep-house track titled *Basement Frequency*, ideally a seamless PCM WAV loop at 44.1 or 48 kHz with no padding. Record creator, permission and attribution before distribution. The game expects a single loop at the radio. An absent file leaves that channel silent. A saved solved radio starts the loop from the beginning on Continue. Pausing retains the current playback position. Escape fades it over 1.5 seconds.
+`music/basement_frequency.wav` is the supplied 60-second stereo instrumental. Successful tuning fades interference and starts one positional music loop. Close leaves it running. Pause retains playback position, Continue restarts a solved radio, escape fades over 1.5 seconds and failure stops playback.
 
 ## Sound effects and ambience
 
-Every file in this table uses WAV PCM. The three ambience beds loop. All other effects play once per action or movement increment.
+Every file in this table uses WAV PCM. All five ambience files loop. All other effects play once per action or movement increment.
 
 | File | Sound or use | Integration |
 | --- | --- | --- |
-| `digit.wav` | Single short high electronic keypad beep. | Connected · Sound Effects |
+| `sfx/keypad_digit.wav` | Single short high electronic keypad beep. | Connected · Sound Effects |
 | `clear.wav` | Single soft low electronic keypad blip. | Connected · Sound Effects |
-| `denied.wav` | A short error buzzer of a security keypad. | Connected · Sound Effects |
+| `sfx/keypad_denied.wav` | Regular denial on incorrect complete entries outside the flood threshold. | Connected · Sound Effects |
+| `sfx/keypad_warning.wav` | Single 1.69 s descending warning on flood activation. | Connected · Sound Effects |
+| `sfx/valve_turn.wav` | Metal spindle turning for one 45° stroke. | Connected · Sound Effects |
+| `sfx/valve_stop.wav` | Mechanical seat click at full closure. | Connected · Sound Effects |
 | `granted.wav` | A quick bright electronic confirmation chirp from a keypad. | Connected · Sound Effects |
-| `tuned.wav` | A radio tuning clicks into focus with a short squelch. | Connected · Sound Effects |
 | `award.wav` | Soft polished bright notification ping with a short shimmering decay. | Connected · Sound Effects |
 | `tick.wav` | One quiet clock tick. | Connected · Sound Effects |
 | `fuse.wav` | Small fuse pulled free from spring clips with light click. | Connected · Sound Effects |
@@ -43,20 +45,24 @@ Every file in this table uses WAV PCM. The three ambience beds loop. All other e
 | `door.wav` | Heavy metal hinges groan while swinging open. | Connected · Sound Effects |
 | `wardrobe.wav` | Wooden wardrobe door creaks open. | Connected · Sound Effects |
 | `close.wav` | Wooden cupboard creaks shut with muffled thud. | Included for reverse hinge motion. The existing wardrobe only opens. |
-| `alarm.wav` | Short urgent electronic emergency siren. | Connected · Sound Effects |
-| `concrete.wav` | One single sneaker footstep on gritty concrete. | Connected · Sound Effects |
-| `rug.wav` | One single muffled shoe footstep on soft carpet. | Connected · Sound Effects |
+| `sfx/footstep_concrete_01.wav` through `06.wav` | Six concrete walking and crouching variants. | Connected · Sound Effects |
+| `sfx/footstep_carpet_01.wav` through `06.wav` | Six carpet walking and crouching variants. | Connected · Sound Effects |
 | `splash.wav` | One single shoe stepping into shallow water with splash. | Connected · Sound Effects |
-| `concrete2.wav` | Alternate concrete step. | Connected · Sound Effects |
-| `rug2.wav` | Alternate carpet step. | Connected · Sound Effects |
 | `splash2.wav` | Alternate splash. | Connected · Sound Effects |
-| `static.wav` | Radio interference, attenuated near the station. | Connected · Ambience |
-| `water.wav` | Incoming water throughout the flood. | Connected · Ambience |
-| `rise.wav` | Water ambience increasing with flood height. | Connected · Ambience |
+| `splash3.wav` | Third puddle step. | Connected · Sound Effects |
+| `station1.wav` | Filtered conversation, low FM band. | Connected · Ambience |
+| `station2.wav` | Filtered conversation, middle FM band. | Connected · Ambience |
+| `station3.wav` | Filtered conversation, high FM band. | Connected · Ambience |
+| `sfx/radio_static_loop.wav` | Radio interference, attenuated near the station. | Connected · Ambience |
+| `sfx/footstep_concrete_run_01.wav` through `06.wav` | Six concrete sprint contacts. | Connected · Sound Effects |
+| `sfx/footstep_carpet_run_01.wav` through `06.wav` | Six carpet sprint contacts. | Connected · Sound Effects |
+| `sfx/flood_water_loop.wav` | Water ambience increasing with flood height. | Connected · Ambience |
+
+The three fictional broadcasts use different excerpts of recorded conversation mixed with FM hiss. Only the generated target can solve the radio.
 
 ## Playback and checks
 
 - Trusted menu gestures unlock Web Audio. The mixer caches decoded buffers, ignores absent or invalid files and drops late one-shots. Pending loops start only while still requested. Master volume and mute affect all three channels.
-- The active camera carries the listener. Radio, relay, alarm and exit sounds use world positions. Collision-resolved grounded steps select the rug inside its 2.5 × 1.8 m footprint, concrete elsewhere and splashes above foot height. Speed changes cadence and level.
+- The active camera carries the listener. Radio, relay and exit sounds use world positions. Collision-resolved grounded steps select the rug inside its 2.5 × 1.8 m footprint, concrete elsewhere and splashes above foot height. Distance controls cadence. The initial crouch, walk and sprint gains in BasementAudio are 0.06, 0.28 and 0.48. Each footfall randomly excludes the last variation on that surface and preserves the source pitch. Dry concrete and carpet steps bypass the room low-pass filter and follow the effects volume. The next stride fades the previous tail over 12 ms. The third failure triggers the warning alone at the keypad. Each wheel emits its own turn and stop sounds. One water loop follows depth, valve closure and slow changes in gain and filter cutoff. Closing both valves fades it over 800 ms. No separate drain recording is available.
 - The final ten seconds tick is opt-in. The timer, saved puzzle state and flood level remain the sources of truth. No audio clocks or playback positions enter the save.
 - Check static at several frequencies, solve the receiver, walk to the far wall, trigger the alarm, pause, resume, reload and continue. Compare music and ambience settings independently. Verify low-pass filtering below water, immediate silence on failure, and a single music fade on escape. Repeat with the track absent.

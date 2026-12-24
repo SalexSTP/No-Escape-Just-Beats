@@ -1,4 +1,5 @@
-import { basementSeconds, initialClock, validClock } from './ChapterClock.js'
+import { Stamina } from '../player/Stamina.js'
+import { basementSeconds, initialClock, recoveryState, validClock } from './ChapterClock.js'
 import { validPuzzles } from '../puzzles/Validation.js'
 import { characters } from '../config/characters.js'
 import { playerConfig } from '../config/playerConfig.js'
@@ -7,7 +8,7 @@ import { roomId, doorId } from '../world/basement/Layout.js'
 export const saveKey = 'nejb.save.activeRun'
 const completedOrderKey = 'nejb.lastSymbolOrder'
 export const chapterKey = 'nejb.chapter1.escaped'
-const schemaVersion = 7
+const schemaVersion = 9
 export const autosaveInterval = 5
 
 export function newRun(characterId) {
@@ -28,9 +29,10 @@ export function validSave(data) {
   if (typeof data.characterId !== 'string' || !Object.hasOwn(characters, data.characterId)) return false
   if (!timestamp(data.createdAt) || !timestamp(data.savedAt) || data.savedAt < data.createdAt) return false
   const player = data.player
-  if (!player?.position || typeof player.crouching !== 'boolean') return false
+  if (!player?.position || !Stamina.valid(player.stamina) || typeof player.crouching !== 'boolean') return false
   if (![player.position.x, player.position.y, player.position.z, player.yaw, player.pitch].every(Number.isFinite)) return false
   if (Math.abs(player.pitch) > playerConfig.pitchLimit) return false
+  if (data.puzzles?.floodTriggered && !data.clock?.recovery) return false
   return validClock(data.clock, data.puzzles?.floodTriggered) && validPuzzles(data.puzzles, data.inventory, data.doors?.[doorId])
 }
 
@@ -41,7 +43,7 @@ export function snapshot(session) {
     version: schemaVersion, id: run.id, characterId: run.characterId,
     createdAt: run.createdAt, savedAt: Math.max(Date.now(), run.createdAt),
     environment: run.environment, state: run.state,
-    player: { position: { x, y, z }, yaw: player.yaw, pitch: player.pitch, crouching: player.physics.crouching },
+    player: { stamina:player.stamina.snapshot(), position: { x, y, z }, yaw: player.yaw, pitch: player.pitch, crouching: player.physics.crouching },
     inventory: inventory.slots.filter(Boolean).map(item => item.id),
     clock: session.clock.snapshot(),
     puzzles: structuredClone(session.puzzles.state),
@@ -93,6 +95,20 @@ export class SaveManager {
           run.clock.remaining = Math.min(run.clock.remaining, basementSeconds)
           run.clock.legacyBudget = Math.round((run.clock.elapsed + run.clock.remaining) * 1000) / 1000
         }
+        run.version = 7
+      }
+      if (run?.version === 7 && run.player) {
+        run.player.stamina = new Stamina().snapshot()
+        run.version = 8
+      }
+      if (run?.version === 8) {
+        const p = run.puzzles
+        // Previously the radio and security circuit ran on independent power.
+        if ((p.attempts || p.solved.includes(4)) && !p.solved.includes(1)) {
+          p.fuses = [...p.config.fuses]
+          p.solved.push(1)
+        }
+        if (p.floodTriggered) run.clock.recovery = recoveryState(run.clock.floodRemaining)
         run.version = schemaVersion
       }
       if (validSave(run)) return { run }

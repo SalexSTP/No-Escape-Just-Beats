@@ -4,16 +4,25 @@ import { items } from '../puzzles/Generation.js'
 export class GameplayHUD {
   constructor() {
     this.root = document.querySelector('#hud')
+    this.stamina = document.querySelector('#stamina')
     this.timers = document.querySelector('#timers')
     this.main = document.querySelector('#countdown')
-    this.warning = document.querySelector('#flood-warning')
     this.flood = document.querySelector('#flood-time')
     this.prompt = document.querySelector('#prompt')
     this.message = document.querySelector('#lock-error')
     this.message.hidden = true
   }
 
-  update(dt, target) {
+  update(dt, target, player) {
+    const {value} = player.stamina
+    const bar = this.stamina
+    bar.classList.toggle('visible',value < 100 || player.motion.sprinting)
+    if (value !== this.lastStamina) {
+      this.lastStamina = value
+      bar.setAttribute('aria-valuenow',Math.round(value))
+      bar.firstElementChild.style.transform = 'scaleX(' + value/100 + ')'
+      bar.dataset.level = value < 20 ? 'empty' : value < 40 ? 'low' : 'normal'
+    }
     this.root.classList.toggle('aimed', !!target)
     this.prompt.hidden = !target
     if (target) {
@@ -27,13 +36,12 @@ export class GameplayHUD {
     if (seconds !== this.seconds) {
       this.seconds = seconds
       this.main.textContent = formatTime(seconds)
-      this.main.className = seconds <= 30 ? 'critical' : seconds <= 60 ? 'urgent' : ''
     }
-    const flood = clock.floodRemaining === null ? null : Math.ceil(clock.floodRemaining)
-    if (flood !== this.floodSeconds) {
-      this.floodSeconds = flood
-      this.warning.hidden = flood === null
-      this.flood.textContent = flood === null ? '' : formatTime(flood)
+    const floodSeconds = clock.floodRemaining === null ? null : Math.ceil(clock.floodRemaining)
+    if (floodSeconds !== this.floodSeconds) {
+      this.floodSeconds = floodSeconds
+      this.flood.hidden = floodSeconds === null
+      this.flood.textContent = this.flood.hidden ? '' : formatTime(floodSeconds)
     }
   }
 

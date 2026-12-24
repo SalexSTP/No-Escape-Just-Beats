@@ -1,4 +1,4 @@
-# Development progress · 0.6.2
+# Development progress · 0.6.4
 
 ## Phase 01 · Foundation
 
@@ -100,6 +100,18 @@ The basement now allows 180 seconds. Escaping within 90 active seconds earns Spe
 
 The shared Web Audio mixer plays local effects and ambience. Session bindings follow footsteps, device changes, the radio, flood and chapter lifecycle. The [asset manifest](AUDIO_MANIFEST.md) describes the optional radio file and verification steps.
 
+## Phase 06.3 · Audio, movement and visual polish
+
+Recorded footsteps, flood water and FM interference replace earlier effects. Solved devices wait for explicit closure. The mirror retains its planar reflection in a cast swivel stand. Schema 8 persists sprint stamina, recovery delay and exhaustion.
+
+## Phase 06.3.1 · Sound pack and HUD
+
+Integrated Sound Pack v1, including the full radio track, randomized footsteps, keypad cues and a single flood loop. The stamina bar is centered at the bottom.
+
 ## Remaining work
 
-An authorized copy of Basement Frequency, stairs into the house, the house itself, Mr. X, AI, house audio, final assets, character animation, story inventory, house achievement conditions, cutscenes and endings remain unimplemented. See [asset notes](ASSET_CREDITS.md) for visual upgrades. The production bundle includes Rapier's compatibility build.
+Stairs into the house, the house itself, Mr. X, AI, house audio, final assets, character animation, story inventory, house achievement conditions, cutscenes and endings remain unimplemented. See [asset notes](ASSET_CREDITS.md) for visual upgrades. The production bundle includes Rapier's compatibility build.
+
+## Phase 06.4 · Flood recovery and electricity
+
+The fuse panel now supplies the music bench and exit lock. Two emergency valves provide one recovery per run. Schema 9 preserves their positions, water depth, drainage and suspended time. Water slows movement by depth. The sound mix uses the supplied recordings and retains Basement Frequency. Recovery unlocks Not a Plumber.

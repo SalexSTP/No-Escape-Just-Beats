@@ -126,6 +126,11 @@ test('prerequisites and incomplete entries block guesses. Threshold is one-shot 
   const p = new PuzzleManager(s, new Inventory())
   assert.ok(!p.open(8))
   assert.ok(!p.collect('key'))
+  assert.equal(p.open(4),false)
+  assert.equal(p.open(10),false)
+  p.open(1)
+  arrange(p,s.fuses,s.config.fuses)
+  p.close()
   p.open(4)
   p.adjust(s.config.fm - s.radio)
   assert.equal(s.radio,s.config.fm)
@@ -137,7 +142,7 @@ test('prerequisites and incomplete entries block guesses. Threshold is one-shot 
   p.submit(code)
   assert.equal(s.attempts, 0)
   assert.ok(!p.solved(10))
-  s.solved.push(1,2,3,4,5,6,7,8,9)
+  s.solved.push(2,3,4,5,6,7,8,9)
   p.submit('123')
   assert.equal(s.attempts, 0)
   let alarms = 0
@@ -172,6 +177,7 @@ test('FM spans every interior tenth, avoids immediate repetition and resets dwel
     assert.notEqual(generate(fixed,c.fm).fm,c.fm)
   }
   const p = new PuzzleManager(initialState(),new Inventory())
+  p.state.solved.push(1)
   p.open(4)
   p.adjust(-1000)
   assert.equal(p.state.radio,875)

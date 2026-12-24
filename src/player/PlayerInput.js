@@ -17,7 +17,8 @@ export class PlayerInput {
       if (document.pointerLockElement !== canvas) {
         this.keys.clear()
         this.lockStart = Infinity
-        session.pause()
+        // Puzzle and inventory screens deliberately release capture.
+        if (session.active) session.pause()
         return
       }
       if (session.active) return
@@ -58,7 +59,7 @@ export class PlayerInput {
     else this.release()
   }
 
-  // Begin, Resume and puzzle completion share the same lock failure fallback.
+  // Begin, Resume and explicit close controls share the same lock failure fallback.
   request() {
     if (this.pending || this.disposed || this.session.ended) return
     this.pending = true

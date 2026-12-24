@@ -3,7 +3,7 @@ import { readData, saveData } from '../utils/storage.js'
 const controls = [
   ['W A S D', 'Move'], ['Mouse', 'Look around'], ['E', 'Interact / apply equipped item'],
   ['Shift', 'Sprint'], ['C', 'Hold to crouch'],
-  ['Tab', 'Inventory'], ['Click / Drag', 'Rotate paper / move parts'], ['Mouse Wheel', 'Adjust lock or mirror'],
+  ['Space', 'Turn emergency valve'], ['Tab', 'Inventory'], ['Click / Drag', 'Rotate paper / move parts'], ['Mouse Wheel', 'Adjust lock or mirror'],
   ['P', 'Pause'], ['Esc', 'Release mouse / Pause'],
 ]
 
@@ -11,6 +11,7 @@ export const achievements = [
   ['wasted', 'Wasted', "Destroy Mr. X's GTA collection."],
   ['hit', 'Certified Hit', 'Distract Mr. X with music five times.'],
   ['speed', 'Speedrunner', 'Escape the basement within 90 seconds.'],
+  ['plumber', 'Not a Plumber', 'Successfully stop the basement flooding.'],
   ['swim', 'Swimming Lessons', 'Escape the basement during the flood.'],
   ['ghost', 'Ghost Producer', 'Escape the house without being detected.'],
   ['lore', 'The Lore Expert', 'Discover all story notes.'],
@@ -21,11 +22,17 @@ export const achievements = [
 const key = 'nejb.achievements.v1'
 
 export function awardEscape(escape) {
+  award([escape.elapsed <= 90 && 'speed', escape.flooded && 'swim'])
+}
+
+export function awardRecovery() {
+  award(['plumber'])
+}
+
+function award(ids) {
   const saved = readData(key)
   const progress = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}
-  const unlocked = []
-  if (escape.elapsed <= 90 && !progress.speed) unlocked.push('speed')
-  if (escape.flooded && !progress.swim) unlocked.push('swim')
+  const unlocked = ids.filter(id=>id && !progress[id])
   if (unlocked.length) {
     for (const id of unlocked) progress[id] = true
     if (saveData(key,progress)) {

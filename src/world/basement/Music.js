@@ -93,6 +93,7 @@ export function music(north, k) {
   const deck = group(desk, [0.566, 0, -0.125])
   box(deck, [0.804, 0.251, 0.411], [0, 0.13, 0], walnut, 0.012)
   box(deck, [0.747, 0.202, 0.02], [0, 0.13, 0.207], steel, 0.006)
+  const meters = []
   for (const x of [-0.138, 0.138]) {
     cylinder(deck, 0.116, 0.02, [x, 0.269, 0], black)
     cylinder(deck, 0.098, 0.009, [x, 0.281, 0], brass)
@@ -117,11 +118,14 @@ export function music(north, k) {
       ctx.rotate(-0.49)
       ctx.fillRect(-3,-221,6,221)
     })
-    plane(deck,0.129,0.069,[x,0.158,0.223],meter)
+    meters.push([x,meter])
   }
   for (let i = -3; i <= 3; i++) cylinder(deck, 0.018, 0.022, [i * 0.068, 0.079, 0.226], black, front)
   for (const x of [-0.289, 0.289]) cylinder(deck, 0.043, 0.045, [x, 0.139, 0.239], iron, front)
   k.batchProp(deck)
+  for (const [x,meter] of meters) {
+    plane(deck,0.129,0.069,[x,0.158,0.223],meter).name = x < 0 ? 'meterL' : 'meterR'
+  }
   // Lay the padded headband on its side with metal yokes and separate ear cushions.
   ring(desk, 0.138, 0.014, [0.343, 0.068, 0.226], black, flat, Math.PI)
   ring(desk, 0.153, 0.004, [0.343, 0.068, 0.226], steel, flat, Math.PI)
@@ -135,7 +139,41 @@ export function music(north, k) {
     ring(ear, 0.052, 0.016, [-sign * 0.028, 0, 0], black, [0, halfPi, 0])
     ring(ear, 0.061, 0.004, [sign * 0.02, 0, 0], brass, [0, halfPi, 0])
   }
-  cord(desk, [[0.479, 0.03, 0.26], [0.69, 0.009, 0.31], [0.8, 0.012, 0.239], [0.94, 0.01, 0.38], [0.905, -0.45, 0.41], [0.481, -0.471, 0.394], [0.458, -0.408, 0.12]], 0.006)
+  // Back rail sits above the table, leaving the narrow wall gap for the speaker pair.
+  const loom = group(desk)
+  loom.name = 'benchWiring'
+  box(loom,[0.164,0.098,0.024],[-0.86,0.292,-0.418],cream,0.009)
+  box(loom,[0.408,0.078,0.041],[-0.421,0.18,-0.409],iron,0.008)
+  function socket(x,y,z,plug) {
+    cylinder(loom,0.029,0.005,[x,y,z],cream,front)
+    ring(loom,0.026,0.002,[x,y,z+0.003],steel)
+    if (plug) {
+      cylinder(loom,0.023,0.034,[x,y,z+0.019],black,front)
+      cylinder(loom,0.009,0.023,[x,y,z+0.047],black,front)
+    } else for (const dx of [-0.009,0.009]) cylinder(loom,0.003,0.002,[x+dx,y,z+0.003],black,front)
+  }
+  socket(-0.9,0.292,-0.405,false)
+  socket(-0.82,0.292,-0.405,true)
+  for (const x of [-0.55,-0.465,-0.38,-0.295]) socket(x,0.18,-0.388,x===-0.465 || x===-0.295)
+  cord(loom,[[-0.82,0.292,-0.349],[-0.81,0.18,-0.317],[-0.734,0.118,-0.356],[-0.663,0.18,-0.404],[-0.622,0.18,-0.408]],0.006)
+  // Receiver rear socket transformed into bench coordinates with the cabinet yaw.
+  const jack = new T.Vector3(-0.16,0.064,-0.112).applyQuaternion(radio.quaternion).add(radio.position)
+  cylinder(loom,0.012,0.031,jack.toArray(),black,[halfPi,0.1,0])
+  cord(loom,[[-0.465,0.18,-0.332],[-0.469,0.151,-0.283],[-0.54,0.036,-0.21],jack.toArray()],0.005)
+  cylinder(loom,0.013,0.031,[0.248,0.13,-0.346],black,front)
+  cord(loom,[[-0.295,0.18,-0.332],[-0.26,0.121,-0.253],[-0.06,0.013,-0.28],[0.06,0.0096,-0.284],[0.13,0.039,-0.36],[0.246,0.118,-0.372],[0.248,0.13,-0.351]],0.005)
+  for (const sign of [-1,1]) {
+    const x = 0.6+sign*0.08
+    cylinder(loom,0.009,0.025,[x,0.11,-0.343],brass,front)
+    cylinder(loom,0.009,0.02,[sign*0.66,-0.36,-0.182],brass,front)
+    cord(loom,[[x,0.11,-0.35],[x,0.104,-0.388],[x,0.058,-0.404],
+      [x,-0.107,-0.404],[sign*0.66,-0.419,-0.297],[sign*0.66,-0.36,-0.189]],0.0035)
+  }
+  ring(loom,0.01,0.003,[0.77,0.072,0.094],brass)
+  cylinder(loom,0.008,0.043,[0.77,0.072,0.113],black,front)
+  cord(loom,[[0.505,0.048,0.24],[0.55,0.0096,0.284],[0.732,0.0096,0.327],
+    [0.801,0.009,0.24],[0.77,0.066,0.155],[0.77,0.072,0.13]],0.004)
+  k.batchProp(loom)
   for (const x of [-0.66, 0.66]) {
     const speaker = group(desk, [x, -0.408, 0])
     box(speaker, [0.319, 0.474, 0.35], [0, 0, 0], black, 0.014)

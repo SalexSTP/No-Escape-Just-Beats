@@ -62,10 +62,17 @@ body:has(#hud:not([hidden])) canvas {
   text-shadow: 0 2px 6px #000, 0 0 3px #000;
   -webkit-text-stroke: .5px #1a100b;
 }
-#countdown.urgent { color: #ff922b }
-#countdown.critical, #flood-warning { color: #ff5249 }
-#flood-warning { margin-top: .35em; font-size: .45em; letter-spacing: .1em }
-#flood-time { display: block; font-size: 1.65em; margin-top: .12em }
+#flood-time {
+  margin-top: .18em;
+  font-size: .68em;
+  color: #ff5249;
+}
+
+/* Reserve the timer stack above the inventory and narrow-screen notifications. */
+#menu #inventory { padding-top: clamp(62px,11vh,134px) }
+@media (max-width: 960px) {
+  #timers:not([hidden]) ~ #unlocks { top: clamp(68px,11vh,134px) }
+}
 #menu .chapter {
   background: radial-gradient(ellipse at 50% 80%, #201e19, #08080b 70%);
   justify-items: center;
@@ -82,3 +89,22 @@ body:has(#hud:not([hidden])) canvas {
 #failure button { min-width:10em }
 #failure [data-action=finish] { background:transparent; color:white; border:1px solid var(--rule) }
 #failure [data-action=finish]:hover { color:var(--gold) }
+
+#stamina {
+  position: absolute;
+  bottom: 3.5vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(280px, 80vw);
+  height: 12px;
+  box-sizing: border-box;
+  padding: 2px;
+  background: #101013ce;
+  box-shadow: 0 0 0 1px #ffffff25;
+  opacity: 0;
+  transition: opacity .25s;
+}
+#stamina.visible { opacity: 1 }
+#stamina i { display: block; height: 100%; background: #e6e3d6; transform-origin: left; transition: transform .09s linear, background .18s }
+#stamina[data-level=low] i { background: #cb944a }
+#stamina[data-level=empty] i { background: #d55949 }

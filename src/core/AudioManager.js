@@ -71,9 +71,9 @@ export class AudioManager {
       this.limiter.release.value = 0.12
       this.filter.connect(this.limiter)
       this.limiter.connect(this.listener.getInput())
-      for (const name of ['music','effects','ambience']) {
+      for (const name of ['music','effects','ambience','steps']) {
         const gain = context.createGain()
-        gain.connect(this.filter)
+        gain.connect(name === 'steps' ? this.limiter : this.filter)
         this.channels[name] = gain
       }
       this.applyVolumes()
@@ -98,13 +98,17 @@ export class AudioManager {
     } else context.resume().catch(()=>{})
   }
 
-  play(name, level = 0.4, position, channel = 'effects', looping = false) {
+  play(name, level = 0.4, position, channel = 'effects', looping = false, delay = 0) {
     const buffer = this.buffers.get(name)
-    if (!buffer || (!looping && (this.paused || this.muted || this.voices.size >= 24))) return
+    if (!buffer || (!looping && (this.paused || this.muted || (this.voices.size >= 24 && name !== 'keypad_denied' && name !== 'keypad_warning')))) return
     const context = this.listener.context
     const source = context.createBufferSource()
     const gain = context.createGain()
-    gain.gain.value = level
+    if (looping) {
+      const now = context.currentTime
+      gain.gain.setValueAtTime(0,now)
+      gain.gain.linearRampToValueAtTime(level,now+(channel === 'music' ? 0.32 : 0.09))
+    } else gain.gain.value = level
     source.buffer = buffer
     source.loop = looping
     source.connect(gain)
@@ -118,7 +122,17 @@ export class AudioManager {
       gain.connect(panner)
     }
     const output = panner ?? gain
-    output.connect(this.channels[channel])
+    let tone
+    if (name === 'flood_water_loop') {
+      tone = context.createBiquadFilter()
+      tone.frequency.value = 5200
+      tone.Q.value = -4
+      output.connect(tone)
+    }
+    const dryStep = name.startsWith('footstep_concrete_') || name.startsWith('footstep_carpet_')
+    const bus = dryStep ? this.channels.steps : this.channels[channel]
+    if (tone) tone.connect(bus)
+    else output.connect(bus)
     let ended = false
     const release = () => {
       ended = true
@@ -126,9 +140,10 @@ export class AudioManager {
       source.disconnect()
       gain.disconnect()
       panner?.disconnect()
+      tone?.disconnect()
       source.onended = null
     }
-    const voice = { source, gain, stop(seconds = 0) {
+    const voice = { source, gain, tone, stop(seconds = 0) {
       if (ended) return
       const now = context.currentTime
       if (seconds) {
@@ -140,32 +155,33 @@ export class AudioManager {
     }}
     source.onended = release
     this.voices.add(voice)
-    source.start()
+    source.start(context.currentTime+delay)
     return voice
   }
 
   loop(name, level, position, channel = 'ambience') {
     const current = this.loops.get(name)
     if (level <= 0) {
-      current?.voice?.stop()
+      const tuning = name === 'radio_static_loop' || name.startsWith('station')
+      current?.voice?.stop(tuning ? 0.095 : name === 'flood_water_loop' ? 0.8 : 0)
       this.loops.delete(name)
       return
     }
-    if (!current?.voice && current && !this.buffers.has(name)) {
+    if (current && !current.voice && !this.buffers.has(name)) {
       current.level = level
       return
     }
     if (!current?.voice) {
       const voice = this.play(name,level,position,channel,true)
       this.loops.set(name,{ level,position,channel,voice })
-    } else if (current.level !== level) {
+    } else if (Math.abs(current.level-level) > 0.0005) {
       current.level = level
       current.voice.gain.gain.setTargetAtTime(level,this.listener.context.currentTime,0.05)
     }
   }
 
   stopRoom(escaped = false) {
-    const music = this.loops.get('basement-frequency')?.voice
+    const music = this.loops.get('basement_frequency')?.voice
     this.loops.clear()
     for (const voice of this.voices) voice.stop(escaped && voice === music ? 1.5 : 0)
     this.underwater(false)
@@ -192,7 +208,7 @@ export class AudioManager {
   applyVolumes() {
     this.listener?.setMasterVolume(this.muted ? 0 : this.volumes.master)
     for (const [name, gain] of Object.entries(this.channels)) {
-      gain.gain.value = this.volumes[name]
+      gain.gain.value = this.volumes[name === 'steps' ? 'effects' : name]
     }
   }
 

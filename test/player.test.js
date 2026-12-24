@@ -263,3 +263,44 @@ test('both jambs and header fill a separate opening and the moving door clears t
     near(door.angle, cycle % 2 ? 0 : Math.PI / 2)
   }
 })
+
+test('stamina duration, regen delay and exhaustion threshold are frame independent', async ()=>{
+  const { Stamina } = await import('../src/player/Stamina.js')
+  for (const hz of [30,60,144]) {
+    const pool = new Stamina()
+    for (let i=0;i<hz*8;i++) pool.update(1/hz,true)
+    assert.deepEqual(pool.snapshot(),{value:0,delay:1,exhausted:true})
+    pool.update(1,false)
+    assert.equal(pool.value,0)
+    pool.update(1.19,false)
+    assert.equal(pool.exhausted,true)
+    pool.update(.01,false)
+    assert.equal(pool.exhausted,false)
+    near(pool.value,20)
+    pool.update(4.8,false)
+    assert.equal(pool.value,100)
+  }
+})
+
+test('wall collision, stationary shift and crouching cannot drain stamina',async t=>{
+  const {player,step}=await setup(t,3.4,1)
+  step(40,'ShiftLeft')
+  assert.equal(player.stamina.value,100)
+  step(70,'ShiftLeft','KeyW')
+  const before=player.stamina.value, count=player.motion.stepCount
+  assert.ok(before<100)
+  step(50,'ShiftLeft','KeyW')
+  assert.ok(player.stamina.value>=before)
+  assert.equal(player.motion.stepCount,count)
+  step(10,'KeyS','ShiftLeft','KeyC')
+  assert.ok(!player.motion.sprinting && player.stamina.value>=before)
+})
+
+test('water resistance interpolates with depth and scales with stance',async()=>{
+  const {waterSpeed}=await import('../src/player/PlayerController.js')
+  for (const height of [0.8,1.3]) {
+    for(const [ratio,speed] of [[-1,1],[0,1],[0.08,0.9],[0.19,0.8],[0.3,0.7],[0.55,0.45],[0.75,0.25],[2,0.25]]) {
+      assert.ok(Math.abs(waterSpeed(height*ratio,height)-speed)<1e-8)
+    }
+  }
+})

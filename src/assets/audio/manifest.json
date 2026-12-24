@@ -1,0 +1,274 @@
+{
+  "audio/music/basement_frequency.wav": {
+    "duration_seconds": 60.0,
+    "sample_rate": 48000,
+    "channels": 2,
+    "peak_dbfs": -3.2,
+    "rms_dbfs": -20.4
+  },
+  "audio/sfx/flood_water_loop.wav": {
+    "duration_seconds": 21.45,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -3.7,
+    "rms_dbfs": -30.8
+  },
+  "audio/sfx/footstep_carpet_01.wav": {
+    "duration_seconds": 0.26,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -18.5,
+    "rms_dbfs": -31.0,
+    "freesound_id": 520706,
+    "start_seconds": 0.973
+  },
+  "audio/sfx/footstep_carpet_02.wav": {
+    "duration_seconds": 0.26,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -16.5,
+    "rms_dbfs": -31.0,
+    "freesound_id": 520706,
+    "start_seconds": 1.983
+  },
+  "audio/sfx/footstep_carpet_03.wav": {
+    "duration_seconds": 0.26,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -15.3,
+    "rms_dbfs": -31.0,
+    "freesound_id": 520706,
+    "start_seconds": 4.993
+  },
+  "audio/sfx/footstep_carpet_04.wav": {
+    "duration_seconds": 0.26,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -17.1,
+    "rms_dbfs": -31.0,
+    "freesound_id": 520706,
+    "start_seconds": 11.033
+  },
+  "audio/sfx/footstep_carpet_05.wav": {
+    "duration_seconds": 0.26,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -16.6,
+    "rms_dbfs": -31.0,
+    "freesound_id": 520706,
+    "start_seconds": 19.113
+  },
+  "audio/sfx/footstep_carpet_06.wav": {
+    "duration_seconds": 0.26,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -15.4,
+    "rms_dbfs": -31.0,
+    "freesound_id": 520706,
+    "start_seconds": 29.983
+  },
+  "audio/sfx/footstep_concrete_01.wav": {
+    "duration_seconds": 0.28,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -9.4,
+    "rms_dbfs": -32.4,
+    "freesound_id": 813622,
+    "start_seconds": 0.0
+  },
+  "audio/sfx/footstep_concrete_02.wav": {
+    "duration_seconds": 0.28,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -9.4,
+    "rms_dbfs": -30.6,
+    "freesound_id": 813622,
+    "start_seconds": 1.004
+  },
+  "audio/sfx/footstep_concrete_03.wav": {
+    "duration_seconds": 0.28,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -9.4,
+    "rms_dbfs": -30.3,
+    "freesound_id": 813622,
+    "start_seconds": 2.164
+  },
+  "audio/sfx/footstep_concrete_04.wav": {
+    "duration_seconds": 0.28,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -9.4,
+    "rms_dbfs": -31.1,
+    "freesound_id": 813622,
+    "start_seconds": 3.414
+  },
+  "audio/sfx/footstep_concrete_05.wav": {
+    "duration_seconds": 0.28,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -9.4,
+    "rms_dbfs": -32.9,
+    "freesound_id": 813622,
+    "start_seconds": 4.754
+  },
+  "audio/sfx/footstep_concrete_06.wav": {
+    "duration_seconds": 0.28,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -9.4,
+    "rms_dbfs": -31.6,
+    "freesound_id": 813622,
+    "start_seconds": 6.074
+  },
+  "audio/sfx/keypad_denied.wav": {
+    "duration_seconds": 0.62,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -12.0,
+    "rms_dbfs": -22.0
+  },
+  "audio/sfx/keypad_digit.wav": {
+    "duration_seconds": 0.31,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -15.9,
+    "rms_dbfs": -26.1
+  },
+  "audio/sfx/radio_static_loop.wav": {
+    "duration_seconds": 11.45,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -15.7,
+    "rms_dbfs": -29.1
+  },
+  "audio/sfx/footstep_concrete_run_01.wav": {
+    "duration_seconds": 0.212,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -9.4,
+    "rms_dbfs": -32.8,
+    "freesound_id": 580432,
+    "start_seconds": 2.798
+  },
+  "audio/sfx/footstep_concrete_run_02.wav": {
+    "duration_seconds": 0.212,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -9.4,
+    "rms_dbfs": -29.7,
+    "freesound_id": 580432,
+    "start_seconds": 3.508
+  },
+  "audio/sfx/footstep_concrete_run_03.wav": {
+    "duration_seconds": 0.212,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -10.2,
+    "rms_dbfs": -29.0,
+    "freesound_id": 580432,
+    "start_seconds": 4.278
+  },
+  "audio/sfx/footstep_concrete_run_04.wav": {
+    "duration_seconds": 0.212,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -9.4,
+    "rms_dbfs": -31.4,
+    "freesound_id": 580432,
+    "start_seconds": 5.018
+  },
+  "audio/sfx/footstep_concrete_run_05.wav": {
+    "duration_seconds": 0.212,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -9.4,
+    "rms_dbfs": -30.2,
+    "freesound_id": 580432,
+    "start_seconds": 5.788
+  },
+  "audio/sfx/footstep_concrete_run_06.wav": {
+    "duration_seconds": 0.212,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -9.4,
+    "rms_dbfs": -33.0,
+    "freesound_id": 580432,
+    "start_seconds": 6.908
+  },
+  "audio/sfx/footstep_carpet_run_01.wav": {
+    "duration_seconds": 0.212,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -17.8,
+    "rms_dbfs": -31.0,
+    "freesound_id": 575318,
+    "start_seconds": 1.372
+  },
+  "audio/sfx/footstep_carpet_run_02.wav": {
+    "duration_seconds": 0.212,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -18.2,
+    "rms_dbfs": -31.0,
+    "freesound_id": 575318,
+    "start_seconds": 1.942
+  },
+  "audio/sfx/footstep_carpet_run_03.wav": {
+    "duration_seconds": 0.212,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -14.7,
+    "rms_dbfs": -31.0,
+    "freesound_id": 575318,
+    "start_seconds": 3.942
+  },
+  "audio/sfx/footstep_carpet_run_04.wav": {
+    "duration_seconds": 0.212,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -13.8,
+    "rms_dbfs": -31.0,
+    "freesound_id": 575318,
+    "start_seconds": 14.092
+  },
+  "audio/sfx/footstep_carpet_run_05.wav": {
+    "duration_seconds": 0.212,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -17.5,
+    "rms_dbfs": -31.0,
+    "freesound_id": 575318,
+    "start_seconds": 15.942
+  },
+  "audio/sfx/footstep_carpet_run_06.wav": {
+    "duration_seconds": 0.212,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -14.6,
+    "rms_dbfs": -31.0,
+    "freesound_id": 575318,
+    "start_seconds": 17.802
+  },
+  "audio/sfx/valve_turn.wav": {
+    "duration_seconds": 0.156,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -10.5,
+    "rms_dbfs": -24.3
+  },
+  "audio/sfx/valve_stop.wav": {
+    "duration_seconds": 0.17,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -5.7,
+    "rms_dbfs": -31.8
+  },
+  "audio/sfx/keypad_warning.wav": {
+    "duration_seconds": 1.69475,
+    "sample_rate": 48000,
+    "channels": 1,
+    "peak_dbfs": -10.4,
+    "rms_dbfs": -20.2
+  }
+}

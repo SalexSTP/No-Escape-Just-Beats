@@ -35,4 +35,34 @@ For each future asset, record the local filename, creator, source URL, license a
 
 ## Phase 06.2 · Basement sound
 
-The [audio manifest](AUDIO_MANIFEST.md) lists the original effects and ambience created for this project with OpenAI Sound. No third-party sample library was used. Generated output is subject to the applicable OpenAI terms. The radio track has not been supplied or licensed here.
+The [audio manifest](AUDIO_MANIFEST.md) lists the original effects and ambience created for this project with OpenAI Sound. No third-party sample library was used. Generated output is subject to the applicable OpenAI terms.
+
+## Phase 06.3 · Freesound recordings
+
+All files below are local edits of Freesound HQ previews. Edits include excerpt selection, mono conversion, filtering, fades, level adjustment, 24 kHz resampling and loop crossfades where applicable.
+
+| Files | Creator and source | License |
+| --- | --- | --- |
+| splash, splash2, splash3 | jerome_moinet · [Walking in water puddle](https://freesound.org/people/jerome_moinet/sounds/102678/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| station1, station2, station3 | soundofsong · [bustling conversation loop](https://freesound.org/people/soundofsong/sounds/650612/) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
+## Phase 06.3.1 · Sound Pack v1
+
+The project owner supplied the [17 WAV files](../src/assets/audio/manifest.json) in No_Escape_Just_Beats_Sound_Pack_v1.zip. The included README credits generation to Sound followed by trimming and level adjustments, including the original instrumental Basement Frequency. The music, water and keypad files remain unmodified. The dry footsteps were replaced as detailed below. The separate WAV is identical and the MP3 is unused.
+
+## Dry footstep recordings
+
+Each bank uses six individual contacts from a Freesound HQ preview. Edits include mono conversion to 48 kHz PCM16, trimming, short boundary fades, low-frequency rumble reduction and gain matching. Timing and pitch are unchanged. The audio manifest identifies the start and duration of each excerpt.
+
+| Bank | Creator and recording | License |
+| --- | --- | --- |
+| Concrete walking | SecureSubset · [Footsteps - Stone, Rock, Concrete, Cement](https://freesound.org/people/SecureSubset/sounds/813622/) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Carpet walking | Sheyvan · [Steps: Sneakers on Carpet 3](https://freesound.org/people/Sheyvan/sounds/520706/) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Concrete sprinting | AlexMurphy53 · [Footsteps - sneakers on concrete (running)](https://freesound.org/people/AlexMurphy53/sounds/580432/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Carpet sprinting | taure · [run carpet.wav](https://freesound.org/people/taure/sounds/575318/) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
+Keep the AlexMurphy53 credit, source, license and modification notice with redistributed copies. The CC0 credits are voluntary.
+
+## Emergency effects
+
+OpenAI Sound generated the original keypad warning and valve foley for this game. The warning was trimmed, retimed and given a descending tail. The turn and stop use separate excerpts from one recording with short fades and level adjustments. All three are local mono 48 kHz WAV files.

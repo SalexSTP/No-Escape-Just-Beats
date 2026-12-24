@@ -76,7 +76,7 @@ test('basement save restores crouched pose and orientation with the exit still l
   assert.deepEqual(manager.read(), {})
   assert.ok(manager.write(snapshot(first)))
   const data = manager.read().run
-  assert.equal(data.version, 7)
+  assert.equal(data.version,9)
   assert.equal(data.environment, 'basement')
   assert.equal(data.characterId, 'girl')
   assert.deepEqual(data.inventory, [])
@@ -129,7 +129,7 @@ test('reject corrupt and incompatible data, preserve a valid slot on write failu
     assert.equal(memory.getItem(saveKey), malformed)
   }
   assert.ok(manager.write(valid))
-  for (const bad of [{ version: 8 }, { environment: 'unknown' }, { state: 'completed' },
+  for (const bad of [{ version: 10 }, { environment: 'unknown' }, { state: 'completed' },
     { characterId: 'constructor' }, { inventory: ['demo-tape'] }, { doors: {} }, { doors: { [doorId]: { locked: false } } },
     { player: { ...valid.player, pitch: NaN } }]) {
     assert.equal(validSave({ ...valid, ...bad }), false)
@@ -175,7 +175,7 @@ test('unlocked checkpoint restores physical props, inventory and the swung door 
     'toys.blockSlots','toys.block1','toys.block2','toys.block3','toys.block4','toys.musicBox','toys.socket',
     'storage.padlock','storage.mirror','center.rug','exit.keypad','exit.display','exit.statusLights',
   ]
-  for (const id of mechanisms) assert.equal(world.targets.get(id).enabled,id !== 'storage.mirror',id)
+  for (const id of mechanisms) assert.equal(world.targets.get(id).enabled,!/^music.radio|^exit|^storage.mirror/.test(id),id)
   const checkCompleted = session => {
     assert.deepEqual(lenses(session),[0x62ff91,0x62ff91,0x62ff91])
     assert.equal(session.room.key.visible,true)
@@ -356,7 +356,7 @@ test('schema 6 caps long runs, keeps shorter deadlines and removes obsolete equi
   }
 })
 
-test('alarm latches before any puzzle is completed and survives device close and save', async t => {
+test('alarm requires fuse power and survives device close and save', async t => {
   const first = await setup(t)
   const p = first.puzzles
   let alarms = 0
@@ -365,6 +365,13 @@ test('alarm latches before any puzzle is completed and survives device close and
   first.clock.resume()
   const listen = manager => manager.addEventListener('flood-threshold', () => alarms++)
   listen(p)
+  assert.equal(p.open(10),false)
+  assert.equal(p.open(4),false)
+  assert.equal(first.world.fm.visible,false)
+  p.open(1)
+  p.state.config.fuses.forEach((v,i)=>p.swap(i,p.state.fuses.indexOf(v)))
+  p.close()
+  assert.equal(first.world.fm.visible,true)
   p.open(10)
   const code = accessCode(p.state.config)
   const wrong = code === '1111' ? '2222' : '1111'
@@ -385,11 +392,11 @@ test('alarm latches before any puzzle is completed and survives device close and
   assert.ok(validSave(data))
   const next = await setup(t, data)
   assert.deepEqual(lenses(next),lenses(first))
-  assert.equal(next.room.key.visible,false)
+  assert.equal(next.room.key.visible,true)
   assert.equal(next.clock.floodRemaining,18.75)
   assert.equal(next.clock.remaining,168.75)
   const memory=storage()
-  memory.setItem(saveKey,JSON.stringify({...data,version:6,clock:{...data.clock,remaining:288.75}}))
+  memory.setItem(saveKey,JSON.stringify({...data,version:6,clock:{...data.clock,recovery:undefined,remaining:288.75}}))
   const timed = new SaveManager(()=>memory).read().run
   assert.equal(timed.clock.floodRemaining,18.75)
   assert.equal(timed.clock.remaining,180)
@@ -398,7 +405,7 @@ test('alarm latches before any puzzle is completed and survives device close and
   memory.setItem(saveKey,JSON.stringify(legacy))
   const saves=new SaveManager(()=>memory)
   const migrated=saves.read().run
-  assert.deepEqual(migrated.clock,{started:false,remaining:180,elapsed:0,floodRemaining:30})
+  assert.deepEqual(migrated.clock,{started:false,remaining:180,elapsed:0,floodRemaining:30,recovery:{hits:[0,0],height:0,drainMs:0}})
   assert.deepEqual(migrated.puzzles,data.puzzles)
   assert.ok(saves.finish(migrated,null))
   assert.equal(saves.read().run,undefined)
@@ -449,7 +456,7 @@ test('schema 4 retires portable UV equipment and keeps unrelated puzzle and item
   memory.setItem(saveKey,JSON.stringify(saved))
   const saves = new SaveManager(()=>memory)
   const {run} = saves.read()
-  assert.equal(run.version,7)
+  assert.equal(run.version,9)
   assert.deepEqual(run.inventory,[items.paper.id])
   assert.equal(run.puzzles.equipped,null)
   assert.ok(!run.puzzles.power && !('installed' in run.puzzles))
@@ -680,4 +687,109 @@ test('the reversed paper stays mounted while the mirror rotates and after Contin
   assert.deepEqual(restored.world.root('storage.reversedClue').position,position)
   assert.ok(restored.world.reflection.visible)
   assert.equal(restored.puzzles.state.mirror,target)
+})
+
+test('stamina and exhaustion survive successive saves, older checkpoints start full',async t=>{
+  const session=await setup(t)
+  session.player.stamina.update(8,true)
+  session.player.stamina.update(0.35,false)
+  const data=snapshot(session)
+  assert.ok(validSave(data))
+  const restored=await setup(t,data)
+  assert.deepEqual(restored.player.stamina.snapshot(),{value:0,delay:0.65,exhausted:true})
+  const memory=storage()
+  delete data.player.stamina
+  assert.ok(!validSave(data))
+  memory.setItem(saveKey,JSON.stringify({...data,version:7}))
+  const {run}=new SaveManager(()=>memory).read()
+  assert.equal(run.player.stamina.value,100)
+  assert.deepEqual(run.clock,data.clock)
+})
+
+test('bench leads clear the rear wall, tabletop and amplifier housing',async t=>{
+  const {scene}=await setup(t)
+  const loom=scene.getObjectByName('benchWiring')
+  const clipped={wall:0,table:0,amp:0}
+  for(const mesh of loom.children){
+    const p=mesh.geometry.attributes.position
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i), y=p.getY(i), z=p.getZ(i)
+      if(z < -0.43001) clipped.wall++
+      if(z > -0.388 && y<0 && y > -0.087) clipped.table++
+      if(x>0.164 && x<0.968 && y>0.005 && y<0.255 && z > -0.3304 && z < 0.08) clipped.amp++
+    }
+  }
+  assert.deepEqual(clipped,{wall:0,table:0,amp:0})
+})
+
+test('valve poses, powered indicators and one recovery survive saves and a second emergency',async t=>{
+  const first=await setup(t)
+  let ms=0
+  first.clock.now=()=>ms
+  first.clock.resume()
+  const p=first.puzzles, c=p.state.config
+  for (const id of ['meterL','meterR','waveform']) assert.equal(first.scene.getObjectByName(id).visible,false)
+  p.open(1)
+  c.fuses.forEach((v,i)=>p.swap(i,p.state.fuses.indexOf(v)))
+  p.close()
+  for (const id of ['meterL','meterR','waveform']) assert.equal(first.scene.getObjectByName(id).visible,true)
+  const trigger=manager=>{
+    manager.open(10)
+    for(let i=0;i<3;i++) manager.submit(accessCode(c)==='0000'?'1111':'0000')
+    manager.close()
+  }
+  trigger(p)
+  assert.ok(first.world.valves.every(v=>v.enabled))
+  ms=792
+  assert.ok(first.clock.attempt(0))
+  const data=snapshot(first)
+  assert.ok(validSave(data))
+  const second=await setup(t,data)
+  assert.equal(second.world.valves[0].root.rotation.z,-Math.PI/4)
+  second.clock.now=()=>ms
+  second.clock.resume()
+  for(const [time,index] of [[1892,0],[2585,1],[2948,1]]){
+    ms=time
+    assert.ok(second.clock.attempt(index))
+  }
+  second.puzzles.recover()
+  assert.deepEqual(lenses(second),[0,0,0])
+  const drained=snapshot(second)
+  assert.ok(validSave(drained))
+  const restored=await setup(t,drained)
+  assert.equal(restored.clock.height,second.clock.height)
+  trigger(restored.puzzles)
+  assert.ok(restored.world.valves.every(v=>!v.enabled && v.root.rotation.z===-Math.PI/2))
+  assert.equal(restored.clock.recoverable,false)
+  assert.ok(validSave(snapshot(restored)))
+})
+
+test('only moving valves sound once per hit and seat once per wheel',async t=>{
+  const session=await setup(t)
+  const {world,clock}=session
+  const events=[]
+  session.sound={valve:(root,closed)=>events.push([root.userData.valve,closed])}
+  let ms=0
+  clock.now=()=>ms
+  clock.resume()
+  clock.flood()
+  world.sync()
+  assert.equal(clock.attempt(0),false)
+  world.update(0.25)
+  assert.deepEqual(events,[])
+  for(const [time,index] of [[792,0],[1892,0],[2585,1],[2948,1]]){
+    ms=time
+    assert.ok(clock.attempt(index))
+    world.sync()
+    const before=events.length
+    world.update(0)
+    assert.equal(events.length,before)
+    world.update(0.04)
+    world.update(0.04)
+    assert.equal(events.length,before+1)
+    world.update(0.1)
+    world.sync(true)
+    world.update(0.25)
+  }
+  assert.deepEqual(events,[[0,false],[0,false],[0,true],[1,false],[1,false],[1,true]])
 })

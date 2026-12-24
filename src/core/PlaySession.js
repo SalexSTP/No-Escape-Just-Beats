@@ -1,7 +1,7 @@
 import { BasementAudio } from '../world/basement/BasementAudio.js'
 import { ChapterClock } from '../systems/ChapterClock.js'
 import { Flood } from '../world/basement/Flood.js'
-import { awardEscape } from '../ui/Collections.js'
+import { awardEscape, awardRecovery } from '../ui/Collections.js'
 import { PuzzleManager } from '../puzzles/PuzzleManager.js'
 import { initialState, items } from '../puzzles/Generation.js'
 import { PuzzleWorld } from '../world/basement/PuzzleWorld.js'
@@ -67,7 +67,6 @@ export class PlaySession {
     const listen = (type, handler) => this.ui.events.listen(this.puzzles, type, handler)
     listen('flood-threshold', () => {
       if (!this.clock.flood()) return
-      this.flood.audio('alarm')
       this.flood.flow(true,this.clock.floodRemaining)
       this.flood.update(this.clock.floodRemaining,this.camera,game.settings.values.reduced)
     })
@@ -99,6 +98,19 @@ export class PlaySession {
     }
     this.ui.open(id, root)
     this.screen(State.PUZZLE, 'puzzle')
+  }
+
+  turnValve(index) {
+    if (this.game.state.current !== State.PUZZLE || !this.clock.attempt(index)) return
+    if (this.clock.used) {
+      this.flood.flow(false)
+      this.sound.rising(null)
+      this.puzzles.recover()
+      awardRecovery()
+    } else {
+      this.world.sync()
+      this.save()
+    }
   }
 
   closePuzzle() {
@@ -227,7 +239,7 @@ export class PlaySession {
   fixedUpdate(dt) {
     if (!this.chapterActive || !this.checkTime()) return
     if (this.active) {
-      this.player.fixedUpdate(dt, this.input.keys)
+      this.player.fixedUpdate(dt, this.input.keys, this.clock.height)
       this.sound?.step()
       const door = this.room.door
       const previous = door.angle
@@ -256,7 +268,7 @@ export class PlaySession {
       if (!this.restoreView) this.player.update(dt, alpha)
       this.restoreView = false
       this.aim = this.interactions.find()
-      this.hud.update(dt, this.aim)
+      this.hud.update(dt, this.aim, this.player)
     }
     this.held.update(dt)
     this.world.update(dt)

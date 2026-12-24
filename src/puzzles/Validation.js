@@ -46,7 +46,7 @@ export function validPuzzles(s, inventory, door) {
   if (!digits(s.wheels, 3) || done(7) !== same(s.wheels, countBoxes(c.boxes)) ||
     !range(s.mirror, -45, 45) || done(8) !== (Math.abs(s.mirror - c.mirror) <= 2) ||
     (!done(7) && s.mirror !== c.mirrorStart)) return false
-  if (!range(s.attempts, 0, Number.MAX_SAFE_INTEGER) || s.floodTriggered !== (s.attempts >= 3)) return false
+  if ((s.attempts && !done(1)) || !range(s.attempts, 0, Number.MAX_SAFE_INTEGER) || s.floodTriggered !== (s.attempts >= 3)) return false
   return door?.locked === !done(10) && Number.isFinite(door.angle) &&
     door.angle >= 0 && door.angle <= Math.PI / 2 && [0, Math.PI / 2].includes(door.targetAngle) &&
     (!door.locked || (!door.angle && !door.targetAngle))

@@ -1,7 +1,8 @@
 import * as T from 'three'
+import { maxWater } from '../../systems/ChapterClock.js'
 
 export function waterHeight(seconds) {
-  return 1.68 * T.MathUtils.clamp(1 - seconds/30,0,1)
+  return maxWater * T.MathUtils.clamp(1 - seconds/30,0,1)
 }
 
 // Plane-local XY maps to room X and -Z. The same slopes drive both the
@@ -17,11 +18,22 @@ const waves = `
   vec2 slope = .006*cos(a)*vec2(5.2,8.3) + .004*cos(b)*vec2(-11.7,4.1)
     + .002*cos(c)*vec2(17.2,19.5) + .0016*cos(d)*vec2(28.0,-13.7);
   slope += .0012*cos(c)*cos(a)*vec2(5.2,8.3) - .0012*cos(d)*sin(b)*vec2(-11.7,4.1);
+  // Contracting rings over the floor drain. The second release backflows
+  // through the grate while the two supply wheels stay mechanically shut.
+  if (drainFlow != 0.0) {
+    vec2 delta = p - vec2(-2.66,-0.47);
+    float radius = length(delta);
+    float phase = 32.0*radius + sign(drainFlow)*t*5.0;
+    float strength = abs(drainFlow)*exp(-2.8*radius);
+    wave += strength*(0.012*sin(phase)-0.02*sign(drainFlow));
+    slope += strength*0.384*cos(phase)*delta/max(radius,0.001);
+  }
   objectNormal = normalize(vec3(-slope,1.0));
 `
 
 export class Flood {
   phase = {value:0}
+  drain = {value:0}
   underwater = false
   flowing = false
 
@@ -41,7 +53,8 @@ export class Flood {
     material.forceSinglePass = true
     material.onBeforeCompile = shader => {
       shader.uniforms.floodTime = this.phase
-      shader.vertexShader = 'uniform float floodTime;\n' + shader.vertexShader
+      shader.uniforms.drainFlow = this.drain
+      shader.vertexShader = 'uniform float floodTime, drainFlow;\n' + shader.vertexShader
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n'+waves)
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.z += wave;')
       shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
@@ -74,15 +87,19 @@ export class Flood {
   }
 
   update(remaining, camera, reduced) {
-    if (remaining === null) return
+    const height = this.session.clock?.height ?? (remaining === null ? 0 : waterHeight(remaining))
+    if (remaining === null && !this.surface) return
     if (!this.surface) this.build()
-    const elapsed = 30-remaining
-    const height = waterHeight(remaining)
+    this.root.visible = remaining !== null || height > 0
+    this.light.visible = remaining !== null
+    const elapsed = this.session.clock?.elapsed ?? 30-remaining
+    const clock = this.session.clock
+    this.drain.value = reduced || !clock?.used ? 0 : remaining === null ? 1 : -1
     this.phase.value = reduced ? 0 : elapsed
     this.surface.position.y = height
-    this.surface.material.opacity = (this.session.ui.rootObject ? 0.17 : 0.4) * Math.min(1,elapsed*2)
+    this.surface.material.opacity = (this.session.ui.rootObject ? 0.17 : 0.4) * Math.min(1,height/0.028)
     this.light.intensity = reduced ? 2.4 : 2.4+0.65*Math.sin(elapsed*2.1)
-    const submerged = camera.position.y < height
+    const submerged = height > 0 && camera.position.y < height
     if (submerged !== this.underwater) {
       this.underwater = submerged
       this.session.scene.fog = submerged ? this.fog : this.dryFog

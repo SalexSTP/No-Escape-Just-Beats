@@ -71,8 +71,16 @@ export function architecture(scene, k) {
     for (const y of [0.18, 0.73, 1.21, 2.26]) cylinder(west, 0.069, 0.075, [x, y, 0.1], iron)
     const y = x === -0.46 ? 0.96 : 1.48
     cylinder(west, 0.032, 0.16, [x, y, 0.165], steel, front)
-    ring(west, 0.103, 0.013, [x, y, 0.235], valve)
-    for (let i = 0; i < 3; i++) box(west, [0.2, 0.013, 0.013], [x, y, 0.235], valve, 0.004, [0, 0, i * Math.PI / 3])
+    const wheel = group(west,[x,y,0.235])
+    const index = x === -0.46 ? 0 : 1
+    wheel.userData.valve = index
+    k.register(wheel,'water.valve'+index,'Valve','','valve',false)
+    ring(wheel,0.103,0.013,[0,0,0],valve)
+    cylinder(wheel,0.024,0.026,[0,0,0.012],valve,front)
+    box(wheel,[0.012,0.029,0.004],[0,0.102,0.013],k.cream,0.002)
+    box(west,[0.014,0.044,0.009],[x+0.132,y,0.202],steel,0.003)
+    box(west,[0.12,0.015,0.009],[x+0.075,y,0.202],steel,0.003)
+    for (let i = 0; i < 3; i++) box(wheel, [0.2, 0.013, 0.013], [0,0,0], valve, 0.004, [0, 0, i * Math.PI / 3])
   }
   collider(west, [0.55, 1.9, 0.24], [-0.32, 0.95, 0.12])
   cylinder(scene, 0.18, 0.006, [-2.66, 0.001, 0.47], steel)

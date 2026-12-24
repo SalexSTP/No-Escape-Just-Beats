@@ -53,3 +53,12 @@
   border: .18em solid #dbb26b;
   border-radius: 50%;
 }
+
+#valve-gauge {
+  position:absolute; bottom:14%; left:50%; transform:translateX(-50%);
+  width:min(320px,64vw); height:16px; background:#141719ed;
+  border:1px solid #d2b88b; box-shadow:0 2px 8px #0009; pointer-events:none;
+}
+#valve-gauge i { position:absolute; inset-block:0; background:#549660 }
+#valve-gauge b { position:absolute; top:-5px; bottom:-5px; width:4px; margin-left:-2px; background:white; box-shadow:0 0 4px black }
+#valve-gauge kbd { position:absolute; top:24px; left:50%; transform:translateX(-50%); background:#151719; color:white; padding:3px 8px }

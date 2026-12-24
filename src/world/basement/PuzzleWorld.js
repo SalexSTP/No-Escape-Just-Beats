@@ -129,6 +129,11 @@ export class PuzzleWorld {
     for (const target of targets.values()) target.enabled = false
     const device = (id, number, anchor = id, prompt = targets.get(id).name) =>
       link(id, prompt, () => session.openDevice(number, this.root(anchor)), number)
+    this.valves = [0,1].map(i=>{
+      const id = 'water.valve'+i
+      device(id,0)
+      return targets.get(id)
+    })
     const note = id => device(id, 0)
     for (const id of ['electrical.diagram','toys.sequenceNote','storage.countingNote','center.sequenceNote']) note(id)
     device('electrical.panel',1)
@@ -173,10 +178,17 @@ export class PuzzleWorld {
     const { session, root, targets } = this
     const { room, puzzles: p, scene } = session
     const s = p.state
+    const powered = p.solved(1)
+    this.valves.forEach((v,i)=>{
+      v.enabled = Boolean(session.clock.valve(i))
+      v.angle = -(session.clock.recovery?.hits[i] ?? 0)*Math.PI/4
+      if (instant) v.root.rotation.z = v.lastTurn = v.angle
+    })
     // Disabled roots still occlude objects behind them. Only the clue surfaces
     // get independent read-only hits once their parent mechanism is retired.
     for (const target of targets.values()) {
-      if (target.puzzle && p.solved(target.puzzle)) target.enabled = false
+      if ([4,10].includes(target.puzzle)) target.enabled = powered && !p.solved(target.puzzle)
+      else if (target.puzzle && p.solved(target.puzzle)) target.enabled = false
     }
     const reading = (id, surface, name, anchor) => {
       if (!p.solved(id) || session.interactions.targets.has(surface)) return
@@ -215,7 +227,10 @@ export class PuzzleWorld {
       const socket = root('electrical.panel').getObjectByName('socket.' + colors[i])
       if (fuse.parent !== socket) socket.add(fuse)
     }
-    room.setPower(p.solved(1))
+    room.setPower(powered)
+    targets.get('electrical.switch').enabled = powered
+    this.fm.visible = this.scope.visible = this.needle.visible = powered
+    for (const name of ['meterL','meterR']) scene.getObjectByName(name).visible = powered
     if (p.solved(1)) scene.getObjectByName('powerLED').material.color.setHex(0x62ff91)
     this.light.intensity = s.power ? 1.65 : 0
     this.emitter.material.emissive.setHex(s.power ? 0x983aff : 0)
@@ -227,7 +242,7 @@ export class PuzzleWorld {
     this.ink.visible = s.placed && s.power
     this.paper.material.color.setHex(this.ink.visible ? 0x61438d : 0xf3ebcd)
     scene.getObjectByName('alarmLens').material.emissive.setHex(s.floodTriggered ? 0xff1605 : 0)
-    if (!p.solved(10)) this.display(s.floodTriggered ? 'FLOOD ALARM' : 'LOCKED')
+    if (!p.solved(10)) this.display(!powered ? '' : s.floodTriggered ? 'FLOOD ALARM' : 'LOCKED')
     for (const part of s.paper) {
       const paper = root('music.note.fragment' + (part.id + 1))
       paper.visible = !p.solved(3)
@@ -311,6 +326,18 @@ export class PuzzleWorld {
   update(dt) {
     const { session } = this
     const { puzzles, room } = session
+    for (const v of this.valves) {
+      const current = v.root.rotation.z
+      if (current === v.angle) continue
+      v.root.rotation.z = session.game?.settings.values.reduced ? v.angle : Math.max(v.angle,current-dt*5)
+      if (current === v.root.rotation.z) continue
+      if (v.lastTurn !== v.angle) {
+        v.lastTurn = v.angle
+        session.sound?.valve(v.root,false)
+      }
+      if (v.root.rotation.z === -Math.PI/2) session.sound?.valve(v.root,true)
+      room.key.shadow.needsUpdate = true
+    }
     for (const [paper,turn] of this.turns) {
       turn.elapsed += dt
       const t = T.MathUtils.smoothstep(turn.elapsed,0,0.15)

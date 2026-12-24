@@ -141,6 +141,7 @@ footer span::before {
   background: linear-gradient(90deg, #0d0d12 0 max(43%, 620px), #0c0c11af 100%);
   animation: enter .22s ease-out;
 }
+#credits a { color: var(--gold) }
 .page > * { width: min(100%, 34rem); margin-left: 0 }
 h2 { font-size: clamp(40px, 7vh, 108px); line-height: 1; letter-spacing: -.01em }
 h2::before { content: ''; display: inline-block; width: .13em; height: .72em; background: var(--gold); transform: skew(-10deg); margin-right: .25em }

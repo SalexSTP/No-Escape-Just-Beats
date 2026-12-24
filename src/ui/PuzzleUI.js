@@ -22,6 +22,7 @@ export class PuzzleUI {
     this.session = session
     this.p = session.puzzles
     this.root = document.querySelector('#instrument')
+    this.gauge = document.querySelector('#valve-gauge')
     const listen = this.events.listen.bind(this.events)
     listen(document.querySelector('#slots'), 'click', e => {
       const id = e.target.closest('[data-item]')?.dataset.item
@@ -37,6 +38,12 @@ export class PuzzleUI {
     listen(window, 'blur', () => this.cancel())
     listen(document, 'visibilitychange', () => { if (document.hidden) this.cancel() })
     listen(document, 'keydown', e => {
+      const index = this.rootObject?.userData.valve
+      if (index !== undefined && e.code === 'Space') {
+        e.preventDefault()
+        if (!e.repeat && this.time === 1 && !document.hidden) session.turnValve(index)
+        return
+      }
       if (this.id !== 10 || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.closest?.('[data-action]')) return
       if (/^\d$/.test(e.key) || ['Enter', 'Backspace', 'Delete'].includes(e.key)) {
         e.preventDefault()
@@ -56,7 +63,6 @@ export class PuzzleUI {
     // Read-only surfaces reuse the original camera framing without its controls.
     const id = mechanism || ({ 'basement.music.radio':4, 'basement.toys.musicBox':6,
       'basement.storage.mirror':8 })[root.name] || 0
-    this.finishedFor = 0
     // Separate physical evidence can otherwise enter the frame on wide or tall screens.
     const worldView = this.session.world
     this.evidence = ({ 4: worldView.sheet, 5: worldView.root('toys.sequenceNote'),
@@ -77,12 +83,14 @@ export class PuzzleUI {
     const high = id === 3 || root === world.sheet || root === world.paper || root === world.root('center.sequenceNote')
     const elevation = id === 8 ? 0 : high ? 1 : id === 5 ? 0.62 : id === 6 ? 0.48 : 0.04
     const direction = new Vector3(0, elevation, (pos.z > 0 && !high ? -1 : 1) * (high ? 0.17 : 1)).normalize()
+    const valve = root.userData.valve !== undefined
+    if (valve) direction.set(1,0,0)
     const size = new Box3().setFromObject(root).getSize(new Vector3())
     const [width, height, depth] = ({
       1: [1.52,0.95,0.15], 3: [1.23,0.43,0], 4: [0.79,0.56,0.16],
       5: [1.21,0.63,0.14], 6: [0.59,0.56,0.19], 7: [0.26,0.29,0.05],
       8: [0.455,0.36,0.08], 10: [0.33,0.55,0.05],
-    })[id] ?? [size.x*1.28, (high ? size.z : size.y)*1.3, 0.01]
+    })[id] ?? [valve ? 0.38 : size.x*1.28, (high ? size.z : size.y)*1.3, 0.01]
     this.distance = Math.max(0.24, Math.max(height, width / camera.aspect) * 0.92 + depth)
     this.span = { width, height, depth }
     this.end = center.clone().addScaledVector(direction, this.distance)
@@ -292,7 +300,7 @@ export class PuzzleUI {
     else if (key === 'Backspace') this.entry = this.entry.slice(0,-1)
     else if (/^\d$/.test(key) && this.entry.length < 4) {
       this.entry += key
-      this.session.sound?.cue('digit',0.3)
+      this.session.sound?.cue('keypad_digit',0.3)
     }
     world.display(this.entry.padEnd(4,'–'))
   }
@@ -315,20 +323,24 @@ export class PuzzleUI {
     camera.position.lerpVectors(this.start,this.end,t)
     camera.quaternion.slerpQuaternions(this.from,this.rotation,t)
     camera.updateMatrixWorld()
+    const zone = session.clock.valve(this.rootObject.userData.valve)
+    this.gauge.hidden = !zone || this.time < 1
+    if (zone) {
+      const [target,marker] = this.gauge.children
+      target.style.left = (zone.center-zone.width/2)*100+'%'
+      target.style.width = zone.width*100+'%'
+      marker.style.left = zone.cursor*100+'%'
+    }
     this.p.advance(dt)
     // The last paper placement switches to the sheet while puzzle 3 is still open.
     const current = this.p.current
     if (!current || !this.p.solved(current)) return
     if (this.drag) this.cancel()
-    this.finishedFor += dt
-    const delay = [3,4,6,8].includes(current) ? 1.6 : 0.8
-    if (this.finishedFor < delay || document.hidden || !document.hasFocus()) return
-    // The key cabinet can wait for the player to step out of the door's path.
-    if (current !== 5 && session.world.motion.get(current) < 1) return
-    session.game.menu.act('resume')
+    // Only the explicit Back control or Escape may request mouse capture.
   }
 
   close() {
+    this.gauge.hidden = true
     this.cancel()
     this.resetRow()
     this.entry = ''

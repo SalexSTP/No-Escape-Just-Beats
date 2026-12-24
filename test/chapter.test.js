@@ -1,3 +1,4 @@
+import { GameplayHUD } from '../src/ui/GameplayHUD.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ChapterClock, formatTime, validClock } from '../src/systems/ChapterClock.js'
@@ -66,10 +67,11 @@ test('inventory and puzzle states keep running, pause and hidden tabs suspend bo
   assert.equal(clock.remaining,171)
 })
 
-test('earliest deadline wins across a stall, with main timeout winning exact ties',()=>{
+for (const recovered of [false,true]) test(`earliest deadline wins across a stall during flood ${recovered ? 2 : 1}, with main timeout winning ties`,()=>{
   for(const [start,expected] of [[149999,'flooded'],[150000,'timeout'],[150001,'timeout']]){
     const {clock,advance}=timer()
     clock.resume()
+    if (recovered) clock.recovery={hits:[2,2],height:0,drainMs:0}
     advance(start)
     clock.flood()
     assert.equal(advance(46000),expected)
@@ -83,6 +85,7 @@ test('third wrong entry starts one flood, reload and later attempts preserve its
   const {clock,advance}=timer()
   clock.resume()
   const p=new PuzzleManager(initialState(),new Inventory())
+  p.state.solved.push(1)
   p.addEventListener('flood-threshold',()=>clock.flood())
   p.open(10)
   const code=accessCode(p.state.config)
@@ -272,4 +275,87 @@ test('expired puzzle input closes once and retires the run before the transition
   assert.equal(session.game.state.current,State.GAME_OVER)
   assert.deepEqual(calls,['closed','failed','timeout'])
   assert.equal(session.save(),false)
+})
+
+test('main countdown continues through valve hits, reload and drainage',()=>{
+  const first=timer()
+  first.clock.resume()
+  first.advance(165600)
+  first.clock.flood()
+  assert.equal(first.clock.attempt(0),false)
+  first.advance(192)
+  assert.ok(first.clock.attempt(0))
+  assert.equal(first.clock.attempt(0),false)
+  const data=first.clock.snapshot()
+  assert.ok(validClock(data,true))
+  const {clock,advance}=timer(data)
+  clock.resume()
+  advance(1100)
+  assert.ok(clock.attempt(0))
+  assert.equal(clock.valve(0),null)
+  assert.ok(clock.height < 0.056*1.292)
+  advance(693)
+  assert.ok(clock.attempt(1))
+  advance(363)
+  const before = clock.remaining
+  assert.ok(clock.attempt(1))
+  assert.equal(clock.remaining,before)
+  assert.equal(clock.remaining,12.052)
+  assert.ok(clock.used)
+  assert.equal(clock.floodRemaining,null)
+  assert.equal(clock.inflow,0)
+  const height=clock.height
+  advance(5000)
+  assert.ok(validClock(clock.snapshot(),false))
+  assert.equal(clock.height,height/2)
+  const next=timer(clock.snapshot())
+  next.clock.resume()
+  assert.equal(next.clock.remaining,7.052)
+  assert.equal(next.advance(5000),null)
+  assert.equal(next.clock.height,0)
+  assert.equal(next.advance(2052),'timeout')
+  assert.equal(next.clock.elapsed,180)
+})
+
+test('partial closure cannot extend the emergency deadline',()=>{
+  const {clock,advance}=timer()
+  clock.resume()
+  clock.flood()
+  advance(792)
+  assert.ok(clock.attempt(0))
+  assert.equal(advance(29208),'flooded')
+  assert.ok(clock.height<1.68)
+  assert.equal(clock.remaining,150)
+})
+
+test('previously suspended saves keep both balances without further suspension',()=>{
+  const data={started:true,elapsed:72,remaining:116,floodRemaining:22,
+    recovery:{hits:[1,0],suspended:8000,drainMs:0,height:0.4}}
+  assert.ok(validClock(data,true))
+  const {clock,advance}=timer(data)
+  clock.resume()
+  advance(1250)
+  assert.equal(clock.remaining,114.75)
+  assert.equal(clock.floodRemaining,20.75)
+  const saved=clock.snapshot()
+  assert.ok(validClock(saved,true))
+  assert.deepEqual(timer(saved).clock.snapshot(),saved)
+})
+
+test('timer HUD keeps the main timer visible and hides the flood timer outside emergencies',()=>{
+  const hud=Object.assign(Object.create(GameplayHUD.prototype),{
+    main:{hidden:false}, flood:{hidden:true},
+  })
+  const check=(remaining,floodRemaining,main,flood,active)=>{
+    hud.countdown({remaining,floodRemaining})
+    assert.equal(hud.main.hidden,false)
+    assert.equal(hud.main.textContent,main)
+    assert.equal(hud.flood.textContent,flood)
+    assert.equal(hud.flood.hidden,!active)
+  }
+  check(180,null,'03:00','',false)
+  check(49.2,30,'00:50','00:30',true)
+  check(49.2,12.1,'00:50','00:13',true)
+  check(49.2,null,'00:50','',false)
+  check(15,0,'00:15','00:00',true)
 })
