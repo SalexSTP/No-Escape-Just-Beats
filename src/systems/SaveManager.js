@@ -1,3 +1,4 @@
+import { houseId, houseDoors, upgradeServiceLanding, spawn, floorAt, storey, origin } from '../world/house/Layout.js'
 import { Stamina } from '../player/Stamina.js'
 import { basementSeconds, initialClock, recoveryState, validClock } from './ChapterClock.js'
 import { validPuzzles } from '../puzzles/Validation.js'
@@ -24,7 +25,7 @@ function timestamp(value) {
 // Validate every field the current room consumes before creating any resources.
 // Spatial validity is checked separately against the restored Rapier world.
 export function validSave(data) {
-  if (data?.version !== schemaVersion || data.state !== 'active' || data.environment !== roomId) return false
+  if (data?.version !== schemaVersion || data.state !== 'active' || ![roomId,houseId].includes(data.environment)) return false
   if (typeof data.id !== 'string' || !/^[0-9a-f]{32}$/.test(data.id)) return false
   if (typeof data.characterId !== 'string' || !Object.hasOwn(characters, data.characterId)) return false
   if (!timestamp(data.createdAt) || !timestamp(data.savedAt) || data.savedAt < data.createdAt) return false
@@ -32,6 +33,18 @@ export function validSave(data) {
   if (!player?.position || !Stamina.valid(player.stamina) || typeof player.crouching !== 'boolean') return false
   if (![player.position.x, player.position.y, player.position.z, player.yaw, player.pitch].every(Number.isFinite)) return false
   if (Math.abs(player.pitch) > playerConfig.pitchLimit) return false
+  if (data.environment === houseId) {
+    const escape = data.escape
+    return data.layout === 3 && data.floor === floorAt(player.position.y) &&
+      validClock(escape,data.puzzles?.floodTriggered) && escape.started &&
+      escape.flooded === data.puzzles.floodTriggered && escape.grace === Math.round((escape.remaining+60)*1000)/1000 &&
+      validPuzzles(data.puzzles,data.inventory,data.doors?.[doorId]) && data.puzzles.solved.includes(10) &&
+      houseDoors.every(({id})=>{
+        const leaf=data.doors[id]
+        return leaf && Number.isFinite(leaf.angle) && leaf.angle>=0 && leaf.angle<=Math.PI/2 &&
+          [0,Math.PI/2].includes(leaf.targetAngle)
+      })
+  }
   if (data.puzzles?.floodTriggered && !data.clock?.recovery) return false
   return validClock(data.clock, data.puzzles?.floodTriggered) && validPuzzles(data.puzzles, data.inventory, data.doors?.[doorId])
 }
@@ -39,7 +52,7 @@ export function validSave(data) {
 export function snapshot(session) {
   const { player, room, inventory, run } = session
   const { x, y, z } = player.physics.feet
-  return {
+  const data = {
     version: schemaVersion, id: run.id, characterId: run.characterId,
     createdAt: run.createdAt, savedAt: Math.max(Date.now(), run.createdAt),
     environment: run.environment, state: run.state,
@@ -49,6 +62,17 @@ export function snapshot(session) {
     puzzles: structuredClone(session.puzzles.state),
     doors: { [doorId]: { locked: room.door.locked, angle: room.door.angle, targetAngle: room.door.targetAngle } },
   }
+  if (session.escape) {
+    data.environment=houseId
+    data.layout=3
+    data.escape=session.escape
+    data.floor=floorAt(y)
+    delete data.clock
+    for(const [id,door] of session.residence.house.doors){
+      data.doors[id]={angle:door.angle,targetAngle:door.targetAngle}
+    }
+  }
+  return data
 }
 
 export class SaveManager {
@@ -111,6 +135,21 @@ export class SaveManager {
         if (p.floodTriggered) run.clock.recovery = recoveryState(run.clock.floodRemaining)
         run.version = schemaVersion
       }
+      // The former gallery and straight flights no longer exist.
+      if (run?.environment===houseId && run.layout===undefined && run.doors?.storage) {
+        run.player.position=run.floor===2 ? {x:0,y:storey+0.01,z:0} : {...spawn}
+        run.doors={[doorId]:run.doors[doorId]}
+        for(const {id} of houseDoors) run.doors[id]={angle:0,targetAngle:0}
+        run.layout=2
+      }
+      if(run?.environment===houseId && run.layout===2){
+        for(const axis of ['x','y','z']) run.player.position[axis]+=origin[axis]
+        run.layout=3
+      }
+      if(run?.environment===houseId && run.layout===3 && run.doors && !('service' in run.doors)){
+        run.doors.service=upgradeServiceLanding(run.player)
+        run.floor=floorAt(run.player.position.y)
+      }
       if (validSave(run)) return { run }
     } catch {
       // Keep damaged or newer data intact until the player starts a new run.
@@ -144,7 +183,12 @@ export class SaveManager {
         basementComplete:true, next:'house', ...escape,
         puzzles:run.puzzles, inventory:run.inventory, doors:run.doors,
       }))
+      if(run.environment===houseId){
+        storage.setItem(completedOrderKey,run.puzzles.config.order.join(''))
+        return this.write(run)
+      }
     } catch {
+      if(run.environment===houseId) return false
       this.clearCompleted(run.id)
       return false
     }

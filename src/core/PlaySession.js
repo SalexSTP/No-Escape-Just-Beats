@@ -7,10 +7,13 @@ import { initialState, items } from '../puzzles/Generation.js'
 import { PuzzleWorld } from '../world/basement/PuzzleWorld.js'
 import { EquippedItemSystem } from '../inventory/EquippedItemSystem.js'
 import { PuzzleUI } from '../ui/PuzzleUI.js'
+import { playerConfig } from '../config/playerConfig.js'
 import { characters } from '../config/characters.js'
 import { spawn, bounds, doorId } from '../world/basement/Layout.js'
+import { connectResidence } from '../world/house/Residence.js'
+import { worldBounds, houseId } from '../world/house/Layout.js'
 import { autosaveInterval, snapshot } from '../systems/SaveManager.js'
-import { Scene } from 'three'
+import { FogExp2, Scene } from 'three'
 import { State } from './GameState.js'
 import { PlayerController } from '../player/PlayerController.js'
 import { PlayerInput } from '../player/PlayerInput.js'
@@ -40,7 +43,9 @@ export class PlaySession {
 
   initialize(saved) {
     const { game, run } = this
-    this.clock = new ChapterClock(saved?.clock)
+    this.escape = saved?.environment === houseId ? saved.escape : undefined
+    this.clock = new ChapterClock(this.escape ?? saved?.clock)
+    if (this.escape) this.clock.outcome='escaped'
     this.physics = game.physics.fork()
     this.player = new PlayerController(this.physics.world, spawn, game.settings)
     this.camera = this.player.camera
@@ -48,6 +53,8 @@ export class PlaySession {
     this.interactions = new InteractionManager(this.scene, this.camera)
     this.scene.environment = game.scene.environment
     this.scene.environmentIntensity = 0.31
+    // Clear fog keeps the same shaders above and below the water.
+    this.scene.fog = new FogExp2(0x244e52, 0)
     const state = saved?.puzzles ?? initialState(run.config)
     run.config = state.config
     for (const id of saved?.inventory ?? []) this.inventory.add(Object.values(items).find(item => item.id === id))
@@ -58,6 +65,7 @@ export class PlaySession {
     this.ui = new PuzzleUI(this)
     this.flood = new Flood(this)
     this.sound = new BasementAudio(this)
+    this.residence = connectResidence(this,saved)
     // Reject input that arrives after a deadline, even between animation frames.
     for (const type of ['keydown','pointerdown','pointermove','pointerup','wheel','click']) {
       this.ui.events.listen(document,type,event=>{
@@ -78,15 +86,17 @@ export class PlaySession {
       this.save()
     })
     this.room.setShadowSize(game.settings.values.shadows)
+    if (saved) this.world.settle(saved.player.position, playerConfig[saved.player.crouching ? 'crouching' : 'standing'].height)
     // Index all static colliders before validating a saved pose.
     this.physics.step()
     if (saved) {
       const { x, z } = saved.player.position
       const threshold = !this.room.door.locked && Math.abs(x) < 0.32 && z > 2.8 && z < 2.92
-      this.usedFallback = !this.player.restore(saved.player, threshold ? { ...bounds, halfDepth: 3.2 } : bounds)
+      this.usedFallback = !this.player.restore(saved.player, this.escape ? worldBounds : threshold ? { ...bounds, halfDepth: 3.2 } : bounds)
       this.physics.step()
     }
     this.flood.update(this.clock.floodRemaining,this.camera,game.settings.values.reduced)
+    this.residence.update(this.player.physics.feet)
     this.input = new PlayerInput(this, game.renderer.webgl.domElement)
   }
 
@@ -122,6 +132,7 @@ export class PlaySession {
   }
 
   checkTime() {
+    if(this.escape) return true
     const outcome = this.clock.tick()
     if (outcome) this.endChapter(outcome)
     return !outcome
@@ -143,15 +154,29 @@ export class PlaySession {
     if (!this.chapterActive) return
     this.sound?.resume()
     this.clock.resume()
-    if (this.clock.floodRemaining !== null) this.flood.flow(true,this.clock.floodRemaining)
+    if (!this.escape && this.clock.floodRemaining !== null) this.flood.flow(true,this.clock.floodRemaining)
   }
 
   endChapter(outcome, escape) {
-    if (this.ended) return
-    this.ended = true
+    if (this.ended || this.escape) return
     const { game,run } = this
-    run.state = escape ? 'escaped' : 'failed'
-    game.state.enter(escape ? State.ESCAPED : State.GAME_OVER)
+    if(escape){
+      // Cross once in place. Input, player, physics, puzzles and camera stay live.
+      this.escape=escape
+      this.lastCheckpoint=0
+      this.hud.timers.hidden=true
+      this.flood.flow(false)
+      if (escape.flooded) this.flood.audio('end','escaped')
+      this.world.sync()
+      game.state.enter(State.HOUSE)
+      game.audio.stopRoom(true)
+      awardEscape(escape)
+      if(!game.saves.finish(snapshot(this),escape)) game.menu.notify('Could not save the basement exit.')
+      return
+    }
+    this.ended = true
+    run.state = 'failed'
+    game.state.enter(State.GAME_OVER)
     this.input.release()
     this.hud.countdown(this.clock)
     this.flood.update(this.clock.floodRemaining,this.camera,game.settings.values.reduced)
@@ -162,28 +187,27 @@ export class PlaySession {
       this.flood.audio('underwater',false)
       this.flood.audio('end',outcome)
     }
-    if (!game.saves.finish(escape ? snapshot(this) : run,escape)) game.menu.notify('Could not update the saved run. Check browser storage or other tabs.')
-    game.audio?.stopRoom(Boolean(escape))
-    if (escape) awardEscape(escape)
+    if (!game.saves.finish(run)) game.menu.notify('Could not update the saved run. Check browser storage or other tabs.')
+    game.audio?.stopRoom()
     game.loop.pause()
-    game.menu.chapterEnd(outcome,escape).catch(game.fail)
+    game.menu.chapterEnd(outcome).catch(game.fail)
   }
 
   get chapterActive() {
-    return [State.BASEMENT, State.PUZZLE, State.INVENTORY].includes(this.game.state.current)
+    return [State.BASEMENT, State.HOUSE, State.PUZZLE, State.INVENTORY].includes(this.game.state.current)
   }
 
   save() {
     if (this.ended) return false
     if (this.game.session !== this || this.game.state.current === State.LOADING || this.run.state !== 'active') return false
-    this.lastCheckpoint = this.clock.elapsed
+    this.lastCheckpoint = this.escape ? 0 : this.clock.elapsed
     const saved = this.game.saves.write(snapshot(this))
     if (!saved) this.game.menu.notify('Could not save this run. Check browser storage or other tabs.')
     return saved
   }
 
   get active() {
-    return this.game.state.current === State.BASEMENT
+    return this.game.state.current === State.BASEMENT || this.game.state.current === State.HOUSE
   }
 
   activate() {
@@ -191,14 +215,14 @@ export class PlaySession {
     const first = !this.clock.started
     this.sound?.resume()
     this.clock.resume()
-    if (this.clock.floodRemaining !== null) this.flood.flow(true,this.clock.floodRemaining)
+    if (!this.escape && this.clock.floodRemaining !== null) this.flood.flow(true,this.clock.floodRemaining)
     this.game.loop.resetTiming()
     this.player.resetInterpolation()
     this.hud.message.hidden = true
-    this.game.state.enter(State.BASEMENT)
+    this.game.state.enter(this.escape ? State.HOUSE : State.BASEMENT)
     this.game.menu.show('playing', false)
     this.hud.root.hidden = false
-    this.hud.timers.hidden = false
+    this.hud.timers.hidden = !!this.escape
     if (first) this.save()
     this.update(0)
   }
@@ -239,20 +263,31 @@ export class PlaySession {
   fixedUpdate(dt) {
     if (!this.chapterActive || !this.checkTime()) return
     if (this.active) {
-      this.player.fixedUpdate(dt, this.input.keys, this.clock.height)
+      const feet=this.player.physics.feet
+      const water=feet.z<3 && Math.abs(feet.x)<3.5 ? this.clock.height : 0
+      this.player.fixedUpdate(dt, this.input.keys, water)
+      if(this.escape){
+        this.lastCheckpoint+=dt
+        for(const leaf of this.residence.house.leaves){
+          if(leaf.angle===leaf.targetAngle) continue
+          leaf.step(dt,this.player.physics.collider)
+          if(leaf.angle===leaf.targetAngle) this.save()
+        }
+        if(this.lastCheckpoint>=autosaveInterval) this.save()
+      }
       this.sound?.step()
       const door = this.room.door
       const previous = door.angle
       const moving = door.angle !== door.targetAngle
       if (moving) {
         door.step(dt, this.player.physics.collider)
-        this.room.key.shadow.needsUpdate = true
+        if (previous !== door.angle) this.room.key.shadow.needsUpdate = true
         if (door.angle === door.targetAngle) this.save()
       }
       this.sound?.door(door.angle-previous)
       this.physics.step()
       const { x, z } = this.player.physics.feet
-      if (!door.locked && door.angle > 0 && Math.abs(x) < 0.32 && z >= 2.92) {
+      if (!this.escape && !door.locked && door.angle > 0 && Math.abs(x) < 0.32 && z >= 2.92) {
         const escape = this.clock.escape()
         this.endChapter(this.clock.outcome,escape)
       }
@@ -262,9 +297,12 @@ export class PlaySession {
   update(dt, alpha) {
     if (!this.chapterActive || !this.checkTime()) return
     const interval = this.clock.floodRemaining === null ? autosaveInterval : 1
-    if (this.clock.elapsed - this.lastCheckpoint >= interval) this.save()
-    this.hud.countdown(this.clock)
+    if (!this.escape) {
+      if (this.clock.elapsed - this.lastCheckpoint >= interval) this.save()
+      this.hud.countdown(this.clock)
+    }
     if (this.active) {
+      this.residence.update(this.player.physics.feet)
       if (!this.restoreView) this.player.update(dt, alpha)
       this.restoreView = false
       this.aim = this.interactions.find()

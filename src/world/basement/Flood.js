@@ -43,6 +43,14 @@ export class Flood {
     this.root.visible = false
     this.fog = new T.FogExp2(0x244e52,0.22)
     this.dryFog = session.scene.fog
+    // Stays in the light set while dark, so an alarm never recompiles the room.
+    this.light = new T.PointLight(0xff2110,0,2.7,2)
+    this.light.position.set(0.81,1.92,2.66)
+    session.scene.add(this.light)
+  }
+
+  prepare() {
+    if (!this.surface) this.build()
   }
 
   build() {
@@ -69,9 +77,7 @@ export class Flood {
     surface.rotation.x = -Math.PI/2
     surface.raycast = () => {}
     surface.renderOrder = 2
-    this.light = new T.PointLight(0xff2110,2,2.7,2)
-    this.light.position.set(0.81,1.92,2.66)
-    this.root.add(surface,this.light)
+    this.root.add(surface)
     this.root.visible = true
   }
 
@@ -91,15 +97,14 @@ export class Flood {
     if (remaining === null && !this.surface) return
     if (!this.surface) this.build()
     this.root.visible = remaining !== null || height > 0
-    this.light.visible = remaining !== null
     const elapsed = this.session.clock?.elapsed ?? 30-remaining
     const clock = this.session.clock
     this.drain.value = reduced || !clock?.used ? 0 : remaining === null ? 1 : -1
     this.phase.value = reduced ? 0 : elapsed
     this.surface.position.y = height
     this.surface.material.opacity = (this.session.ui.rootObject ? 0.17 : 0.4) * Math.min(1,height/0.028)
-    this.light.intensity = reduced ? 2.4 : 2.4+0.65*Math.sin(elapsed*2.1)
-    const submerged = height > 0 && camera.position.y < height
+    this.light.intensity = remaining === null ? 0 : reduced ? 2.4 : 2.4+0.65*Math.sin(elapsed*2.1)
+    const submerged = height > 0 && camera.position.y < height && camera.position.z < 3 && Math.abs(camera.position.x)<3.5
     if (submerged !== this.underwater) {
       this.underwater = submerged
       this.session.scene.fog = submerged ? this.fog : this.dryFog

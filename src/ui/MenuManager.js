@@ -1,4 +1,4 @@
-import { formatTime } from '../systems/ChapterClock.js'
+import { houseId, houseName } from '../world/house/Layout.js'
 import { generate } from '../puzzles/Generation.js'
 import { newRun } from '../systems/SaveManager.js'
 import { characters } from '../config/characters.js'
@@ -138,7 +138,7 @@ export class MenuManager {
     fresh.classList.toggle('primary', !run)
     if (run) {
       const time = new Date(run.savedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-      summary.textContent = roomName + ' · ' + characters[run.characterId].name + '\nLast saved ' + time
+      summary.textContent = (run.environment === houseId ? houseName + (run.floor ? ' · Floor ' + run.floor : ' · Lower level') : roomName) + ' · ' + characters[run.characterId].name + '\nLast saved ' + time
     } else if (message) this.notify(message)
     return run
   }
@@ -168,21 +168,14 @@ export class MenuManager {
     return this.transition(run).catch(this.game.fail)
   }
 
-  async chapterEnd(outcome,escape) {
+  async chapterEnd(outcome) {
     this.busy = this.root.inert = true
     this.fade.classList.add('black')
     await animated(this.fade)
     if (this.disposed) return
-    if (escape) {
-      document.querySelector('#escape-time').textContent = formatTime(Math.floor(escape.elapsed))
-      document.querySelector('#time-left').textContent = formatTime(escape.remaining)
-      document.querySelector('#grace').textContent = formatTime(escape.grace)
-      renderCollections()
-    } else {
-      document.querySelector('#failure h2').textContent = outcome === 'flooded' ? 'FLOODED' : "TIME'S UP"
-    }
+    document.querySelector('#failure h2').textContent = outcome === 'flooded' ? 'FLOODED' : "TIME'S UP"
     this.root.inert = false
-    this.show(escape ? 'escaped' : 'failure')
+    this.show('failure')
     this.fade.classList.remove('black')
     await animated(this.fade)
     this.busy = false
@@ -262,7 +255,8 @@ export class MenuManager {
     if (this.disposed) return
     if (run) {
       try {
-        this.game.loadRoom(run, saved)
+        await this.game.loadRoom(run, saved)
+        if (this.disposed) return
         this.lastOrder = run.config.order
       } catch (error) {
         console.error('Room initialization failed', error)
@@ -274,6 +268,7 @@ export class MenuManager {
       this.game.endRoom()
       this.game.enter(State.MAIN_MENU)
     }
+    document.querySelector('#begin small').textContent = run?.environment === houseId ? houseName : roomName
     this.show(run ? 'begin' : 'home', false)
     this.fade.classList.remove('black')
     await animated(this.fade)
@@ -281,7 +276,7 @@ export class MenuManager {
     this.root.inert = false
     this.busy = false
     if (run && !saved) this.game.session.save()
-    if (this.game.session?.usedFallback) this.notify('Saved position blocked. Returned to the spawn rug.')
+    if (this.game.session?.usedFallback) this.notify('Saved position blocked. Returned to the room entrance.')
     const target = run ? document.querySelector('#begin button') : this.buttons.find(button => !button.hidden)
     target.focus({ preventScroll: true })
   }

@@ -5,11 +5,15 @@ import { solidGroup } from '../player/PlayerPhysics.js'
 export class InteractiveDoor {
   angle = 0
   targetAngle = 0
+  blocked = false
+  locked = false
 
-  constructor(world, pivot, width, height, thickness, interactions, id) {
+  constructor(world, pivot, width, height, thickness, interactions, id, yaw = 0) {
+    this.yaw = yaw
     this.pivot = pivot
     this.offset = new T.Vector3(width / 2, height / 2, thickness / 2)
-    this.center = this.offset.clone().add(pivot.position)
+    this.hinge = pivot.getWorldPosition(new T.Vector3())
+    this.center = this.offset.clone().add(this.hinge)
     this.rotation = new T.Quaternion()
     const { x, y, z } = this.center
     this.collider = world.createCollider(RAPIER.ColliderDesc.cuboid(width / 2, height / 2, thickness / 2)
@@ -18,23 +22,36 @@ export class InteractiveDoor {
     this.target = interactions.register(pivot, {
       id, name: 'Door', type: 'door', prompt: 'Open door',
       use: () => {
-        if (this.angle !== this.targetAngle) return
-        this.targetAngle = this.angle === 0 ? Math.PI / 2 : 0
-        this.target.enabled = false
+        const moving = this.angle !== this.targetAngle
+        // A leaf stopped by someone can be sent back, so nobody is shut in a corner.
+        if (moving && !this.blocked) return
+        const open = moving ? this.targetAngle === 0 : this.angle === 0
+        this.targetAngle = open ? Math.PI / 2 : 0
+        this.wait(false)
       },
     })
+    if (yaw) this.applyAngle(0)
   }
 
-  step(dt, player) {
+  wait(blocked) {
+    this.blocked = blocked
+    this.target.enabled = blocked || this.angle === this.targetAngle
+    this.target.prompt = (blocked ? this.targetAngle === 0 : this.angle === 0) ? 'Open door' : 'Close door'
+  }
+
+  // Idle doors cost nothing. Pass every character collider that can block a leaf.
+  step(dt, ...bodies) {
     if (this.angle === this.targetAngle) return
     const next = this.angle + T.MathUtils.clamp(this.targetAngle - this.angle, -dt * 2.2, dt * 2.2)
     // Sample the swept leaf in small arcs. Wait for clearance instead of pushing the capsule.
     const samples = Math.ceil(Math.abs(next - this.angle) * this.offset.x * 2 / 0.012)
     for (let i = 1; i <= samples; i++) {
       const angle = T.MathUtils.lerp(this.angle, next, i / samples)
-      this.rotation.setFromAxisAngle(T.Object3D.DEFAULT_UP, angle)
-      this.center.copy(this.offset).applyQuaternion(this.rotation).add(this.pivot.position)
-      if (player.intersectsShape(this.clearance, this.center, this.rotation)) return
+      this.rotation.setFromAxisAngle(T.Object3D.DEFAULT_UP, this.yaw + angle)
+      this.center.copy(this.offset).applyQuaternion(this.rotation).add(this.hinge)
+      if (!bodies.some(body => body.intersectsShape(this.clearance, this.center, this.rotation))) continue
+      if (!this.blocked) this.wait(true)
+      return
     }
     this.applyAngle(next)
   }
@@ -46,15 +63,12 @@ export class InteractiveDoor {
 
   applyAngle(next) {
     this.angle = next
-    this.rotation.setFromAxisAngle(T.Object3D.DEFAULT_UP, next)
-    this.center.copy(this.offset).applyQuaternion(this.rotation).add(this.pivot.position)
-    this.pivot.rotation.y = next
+    this.rotation.setFromAxisAngle(T.Object3D.DEFAULT_UP, this.yaw + next)
+    this.center.copy(this.offset).applyQuaternion(this.rotation).add(this.hinge)
+    this.pivot.rotation.y = this.yaw + next
     this.pivot.updateMatrixWorld()
     this.collider.setTranslation(this.center)
     this.collider.setRotation(this.rotation)
-    this.target.enabled = next === this.targetAngle
-    if (this.target.enabled) {
-      this.target.prompt = next === 0 ? 'Open door' : 'Close door'
-    }
+    this.wait(false)
   }
 }

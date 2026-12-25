@@ -1,3 +1,4 @@
+import { connectResidence } from '../src/world/house/Residence.js'
 import { ChapterClock } from '../src/systems/ChapterClock.js'
 import { PuzzleManager } from '../src/puzzles/PuzzleManager.js'
 import { PuzzleWorld } from '../src/world/basement/PuzzleWorld.js'
@@ -270,13 +271,58 @@ test('unlocked checkpoint restores physical props, inventory and the swung door 
   assert.equal(restored.room.door.angle, Math.PI / 2)
   restored.clock.resume()
   const escape=restored.clock.escape()
+  restored.residence=connectResidence(restored)
+  restored.escape=escape
   assert.ok(saves.finish(snapshot(restored),escape))
-  assert.equal(saves.read().run,undefined)
   const transition=JSON.parse(memory.getItem(chapterKey))
   assert.equal(transition.next,'house')
   assert.equal(transition.basementComplete,true)
   assert.equal(transition.grace,escape.grace)
   assert.deepEqual(transition.puzzles,s)
+
+  assert.equal(saves.read().run.layout,3)
+  const checkpoint=saves.read().run
+  assert.equal(checkpoint.floor,0)
+  assert.deepEqual(checkpoint.escape,escape)
+  const bedroom={angle:0.61,targetAngle:Math.PI/2}
+  restored.player.physics.feet.set(-4.2,5.86,4.12)
+  restored.residence.house.doors.get('bedroom').restore(bedroom)
+  assert.ok(saves.write(snapshot(restored)))
+  const upstairs=new SaveManager(()=>memory).read().run
+  assert.equal(upstairs.floor,2)
+  assert.deepEqual(upstairs.player.position,{x:-4.2,y:5.86,z:4.12})
+  assert.deepEqual(upstairs.puzzles,s)
+  assert.deepEqual(upstairs.escape,escape)
+  assert.deepEqual(upstairs.doors.bedroom,bedroom)
+  assert.deepEqual(upstairs.doors.service,{angle:0,targetAngle:0})
+  const previousDoors={...upstairs.doors}
+  delete previousDoors.service
+  for(const [x,y,angle] of [[3.71,3.01,Math.PI/2],[4.12,2.83222,0]]){
+    const player={...upstairs.player,position:{x,y,z:5.63}}
+    memory.setItem(saveKey,JSON.stringify({...upstairs,doors:previousDoors,floor:x>4?0:1,player}))
+    const migrated=new SaveManager(()=>memory).read().run
+    assert.equal(migrated.doors.service.angle,angle)
+    assert.equal(migrated.floor,1)
+    assert.ok(Math.abs(migrated.player.position.y-3.01)<0.001)
+  }
+  const older={...upstairs,layout:2,player:{...upstairs.player,position:{x:0,y:2.86,z:1.4}}}
+  memory.setItem(saveKey,JSON.stringify(older))
+  const translated=new SaveManager(()=>memory).read().run
+  assert.deepEqual(translated.player.position,{x:-4.2,y:3+2.86,z:4.12})
+  assert.deepEqual(translated.doors.bedroom,bedroom)
+  for(const floor of [1,2]){
+    const previous={...upstairs,layout:undefined,floor,doors:{...upstairs.doors,storage:bedroom}}
+    memory.setItem(saveKey,JSON.stringify(previous))
+    const migrated=new SaveManager(()=>memory).read().run
+    assert.deepEqual(migrated.escape,escape)
+    assert.equal(migrated.floor,floor)
+    assert.equal(migrated.player.position.x,floor===1?7.18-4.2:-4.2)
+    assert.equal(migrated.doors.storage,undefined)
+    assert.equal(migrated.doors.bedroom.angle,0)
+  }
+  assert.equal(validSave({...upstairs,floor:1}),false)
+  assert.equal(validSave({...upstairs,escape:{...escape,grace:0}}),false)
+  assert.equal(validSave({...upstairs,doors:{...upstairs.doors,bedroom:{...bedroom,angle:4}}}),false)
 })
 
 test('Fixed lamp requires mains power and manually placed paper', async t => {
@@ -535,7 +581,7 @@ test('100 generated rooms match physical carton colors, placement, collider coun
         assert.notEqual(cartons.length,previous)
         previous = cartons.length
         totals.add(previous)
-        assert.equal(world.world.colliders.len(),1+cartons.length)
+        assert.equal(world.world.colliders.len(),3+cartons.length)
         const counts = [0,0,0]
         for (const [j,carton] of cartons.entries()) {
           assert.ok(carton.visible && !ray.targets.has(carton))
@@ -662,6 +708,70 @@ test('paper turns clockwise through all four states and restores without replayi
   assert.ok(restored.world.sheet.visible)
   assert.equal(restored.world.turns.size,0)
   assert.equal(restored.puzzles.state.config.fm,p.state.config.fm)
+})
+
+test('wardrobe leaves rotate rigidly about the brass pins and carry the stock list through Continue', async t => {
+  const session = await setup(t)
+  const {world,puzzles:p} = session
+  session.game = {settings:{values:{reduced:false}}}
+  const note = world.root('storage.countingNote')
+  const local = note.position.clone()
+  const check = (w,progress) => {
+    const [left,right] = w.leaves
+    const list = w.root('storage.countingNote')
+    assert.equal(list.parent,left)
+    assert.deepEqual(list.position,local)
+    for (const [side,hinge] of [[-1,left],[1,right]]) {
+      assert.ok(hinge.visible)
+      assert.equal(hinge.position.z,0.391)
+      assert.equal(hinge.scale.x,1)
+      assert.ok(Math.abs(hinge.rotation.y-side*1.46*progress)<1e-6)
+      const panel = hinge.children[0]
+      assert.equal(panel.position.z,-0.054)
+      assert.ok(panel.visible && panel.children[0].visible)
+    }
+  }
+  check(world,0)
+  assert.ok(world.root('storage.padlock').visible)
+  p.open(7)
+  countBoxes(p.state.config.boxes).forEach((value,i)=>p.adjust(value,i))
+  p.close()
+  assert.ok(p.solved(7))
+  assert.equal(world.root('storage.padlock').visible,false)
+  world.update(0.25)
+  check(world,0.4625)
+  world.update(0.35)
+  check(world,1)
+  assert.ok(world.targets.get('storage.mirror').enabled)
+  check((await setup(t,snapshot(session))).world,1)
+})
+
+test('a run saved inside the swing resumes with the wardrobe shut, then opens when clear', async t => {
+  const session = await setup(t)
+  const { puzzles:p, player } = session
+  p.open(7)
+  countBoxes(p.state.config.boxes).forEach((value,i)=>p.adjust(value,i))
+  p.close()
+  assert.ok(player.physics.restore({x:1.42,y:0.01,z:1.8},false,bounds))
+  const saved = snapshot(session)
+  const { world, physics, room, player:other } = await setup(t,{ ...saved, player:{ ...saved.player, position:{x:0,y:0.01,z:0.38} } })
+  world.session.game = {settings:{values:{reduced:false}}}
+  assert.ok(world.reflection.visible)
+  world.settle({x:0.5,y:0.01,z:0.4},1.25)
+  assert.equal(world.leaves[1].rotation.y,1.46)
+  world.settle(saved.player.position,1.25)
+  physics.step()
+  assert.equal(world.leaves[1].rotation.y,0)
+  assert.equal(world.reflection.visible,false)
+  assert.ok(other.physics.restore(saved.player.position,false,bounds))
+  physics.step()
+  for (let i=0;i<60;i++) world.update(1/60)
+  assert.ok(world.leaves[1].rotation.y < 1.46 && !world.targets.get('storage.mirror').enabled)
+  assert.ok(other.physics.restore({x:0,y:0.01,z:0.38},false,bounds))
+  physics.step()
+  for (let i=0;i<60;i++) world.update(1/60)
+  assert.equal(room.wardrobe.leaves[1].hinge.rotation.y,1.46)
+  assert.ok(world.targets.get('storage.mirror').enabled)
 })
 
 test('the reversed paper stays mounted while the mirror rotates and after Continue', async t => {

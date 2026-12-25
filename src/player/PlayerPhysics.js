@@ -54,6 +54,13 @@ export class PlayerPhysics {
     return true
   }
 
+  // A capsule at a saved position, testable before the player moves there.
+  probe({ x, y, z }, height) {
+    const shape = capsule(height)
+    const center = { x, y: y + height / 2, z }
+    return { intersectsShape: (other, position, rotation) => shape.intersectsShape(center, identity, other, position, rotation) }
+  }
+
   changeStance(crouch) {
     if (crouch === this.crouching) return
     const { height } = crouch ? config.crouching : config.standing

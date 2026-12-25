@@ -1,5 +1,6 @@
 import { AchievementNotifications } from '../ui/AchievementNotifications.js'
 import { SaveManager } from '../systems/SaveManager.js'
+import { prepareResidence } from '../world/house/PrepareResidence.js'
 import { PlaySession } from './PlaySession.js'
 import { PerspectiveCamera, Scene } from 'three'
 import { graphicsConfig } from '../config/graphicsConfig.js'
@@ -65,9 +66,10 @@ export class Game {
         this.fpsCounter.frame(now)
       },
       render: () => {
+        if (this.session?.preparing) return
         const view = this.session ?? this
         this.renderer.render(view.scene, view.camera)
-        this.session?.held.render(this.renderer.webgl)
+        this.session?.held?.render(this.renderer.webgl)
       },
       onError: this.fail,
     })
@@ -82,11 +84,18 @@ export class Game {
     this.syncVisibility()
   }
 
-  loadRoom(run, saved) {
+  async loadRoom(run, saved) {
     this.endRoom()
     this.session = new PlaySession(this, run, saved)
     this.resize()
-    this.state.enter(State.READY)
+    const session = this.session
+    session.preparing = true
+    try {
+      await prepareResidence(session, this.renderer.webgl)
+    } finally {
+      session.preparing = false
+    }
+    if (this.session === session) this.state.enter(State.READY)
   }
 
   endRoom() {

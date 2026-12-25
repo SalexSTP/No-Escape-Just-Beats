@@ -83,6 +83,7 @@ export class PuzzleUI {
     const high = id === 3 || root === world.sheet || root === world.paper || root === world.root('center.sequenceNote')
     const elevation = id === 8 ? 0 : high ? 1 : id === 5 ? 0.62 : id === 6 ? 0.48 : 0.04
     const direction = new Vector3(0, elevation, (pos.z > 0 && !high ? -1 : 1) * (high ? 0.17 : 1)).normalize()
+    if (root === world.root('storage.countingNote')) root.getWorldDirection(direction)
     const valve = root.userData.valve !== undefined
     if (valve) direction.set(1,0,0)
     const size = new Box3().setFromObject(root).getSize(new Vector3())

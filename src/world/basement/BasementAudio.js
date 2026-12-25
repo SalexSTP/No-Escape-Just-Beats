@@ -119,7 +119,7 @@ export class BasementAudio {
   resume() {
     this.mixer.follow(this.session.camera)
     if (this.mixer.paused) this.mixer.pause(false)
-    if (this.session.puzzles.solved(1) && this.session.puzzles.solved(4)) this.music()
+    if (this.session.puzzles.solved(1) && this.session.puzzles.solved(4) && !this.session.escape) this.music()
     this.mixer.underwater(this.session.flood.underwater)
   }
 
@@ -134,6 +134,13 @@ export class BasementAudio {
     this.mixer.follow(camera)
     if (puzzles.solved(1) && puzzles.current === 4 && !puzzles.solved(4)) {
       this.tune(puzzles.state.radio,puzzles.state.config.fm)
+    }
+    if(this.session.escape){
+      const inside=camera.position.z<2.8 && camera.position.y<2.65
+      if(inside && !this.returned) this.music()
+      if(!inside && this.returned) this.mixer.loop('basement_frequency',0)
+      this.returned=inside
+      return
     }
     const remaining = Math.ceil(clock.remaining)
     if (remaining !== this.second) {
@@ -150,8 +157,8 @@ export class BasementAudio {
     if (motion.stepCount === this.steps) return
     this.steps = motion.stepCount
     const {x,y,z} = physics.feet
-    const wet = flood.surface?.position.y > y
-    const rug = Math.abs(x) <= 1.25 && Math.abs(z) <= 0.9
+    const wet = flood.surface?.position.y > y && z<3 && Math.abs(x)<3.5
+    const rug = y<0.1 && Math.abs(x) <= 1.25 && Math.abs(z) <= 0.9
     const material = wet ? 'splash' : rug ? 'rug' : 'concrete'
     const gait = motion.crouching ? 'crouching' : motion.sprinting ? 'sprinting' : 'walking'
     this.session.game.viewport.dispatchEvent(new CustomEvent('movement-noise',{

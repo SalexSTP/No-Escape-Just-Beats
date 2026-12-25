@@ -1,39 +1,15 @@
 import { Shape, ExtrudeGeometry } from 'three'
 import { boxSlots, boxColors } from './Layout.js'
 import { front, flat } from './BuildKit.js'
+import { wardrobe } from './Wardrobe.js'
 
 export function storage(scene, south, k, cartons = boxColors, placements) {
   const { group, material, box, cylinder, ring, label, register, brass, iron, steel, black } = k
-  const oak = k.worn(k.oak,'timber'), walnut = k.worn(k.walnut,'timber')
   const root = group(south, [-2.114, 0, 0.428])
   register(root, 'storage.cabinet', 'Locked cabinet', 'Both doors are secured with a combination padlock.', 'cabinet')
-  k.collider(root, [1.672, 2.062, 0.737], [0, 1.031, 0.026])
   k.contact(root, 2.66, 1.28, [0, 0.003, 0.138])
-  const wood = k.worn(material('wood', 0x966041),'timber')
-  box(root, [1.53, 1.836, 0.055], [0, 1.061, -0.317], walnut)
-  for (const y of [0.151, 0.603, 1.057, 1.51, 1.965]) box(root, [1.517, 0.047, 0.601], [0, y, 0.005], oak)
-  for (const y of [0.123, 2.014]) box(root, [1.692, 0.089, 0.776], [0, y, 0.02], walnut, 0.015)
-  for (const side of [-1, 1]) {
-    const x = side * 0.789
-    box(root, [0.081, 1.842, 0.655], [x, 1.074, -0.012], wood, 0.007)
-    for (const z of [-0.275, 0.283]) box(root, [0.112, 0.09, 0.112], [x * 0.92, 0.045, z], walnut, 0.009)
-    k.contact(root, 0.47, 0.48, [x * 0.92, 0.002, 0.283])
-    const door = group(root, [side * 0.779, 0, 0.337])
-    door.name = side === 1 ? 'rightLeaf' : 'leftLeaf'
-    const dx = -0.389 * side
-    box(door, [0.772, 1.791, 0.06], [dx, 1.073, 0], wood, 0.008)
-    for (const y of [0.607, 1.511]) {
-      box(door, [0.63, 0.777, 0.024], [dx, y, 0.038], walnut, 0.009)
-      box(door, [0.564, 0.712, 0.029], [dx, y, 0.051], wood, 0.012)
-    }
-    for (const y of [0.372, 1.063, 1.78]) {
-      box(door, [0.121, 0.093, 0.015], [-side * 0.014, y, 0.036], brass, 0.005)
-      cylinder(door, 0.014, 0.14, [0, y, 0.054], brass)
-    }
-    const handle = -0.709 * side
-    for (const y of [1.227, 1.398]) cylinder(door, 0.018, 0.072, [handle, y, 0.079], brass, front)
-    cylinder(door, 0.014, 0.205, [handle, 1.311, 0.12], brass)
-  }
+  for (const x of [-0.726,0.726]) k.contact(root, 0.47, 0.48, [x, 0.002, 0.283])
+  const doors = wardrobe(root, k)
   const hasp = box(root, [0.319, 0.074, 0.036], [0, 1.051, 0.399], iron, 0.006)
   hasp.name = 'hasp'
   const lock = group(root, [0, 0.943, 0.46])
@@ -118,7 +94,6 @@ export function storage(scene, south, k, cartons = boxColors, placements) {
     k.screw(mirror,sign*0.183,0,0.011,0.0045)
   }
   // The printed face is against the back of the front rail, facing into the cabinet.
-  box(root,[1.49,0.161,0.026],[0,1.406,0.23],walnut,0.003)
   const clue = box(root,[0.18,0.076,0.002],[0,1.4,0.216],material('paper',0xecd5a2))
   register(clue,'storage.reversedClue','Paper','','clue',false)
 
@@ -137,4 +112,5 @@ export function storage(scene, south, k, cartons = boxColors, placements) {
     label(carton, 0.082, 0.042, [0.123, 0.241, 0.245], 'MR. X', '#393432', '#deceaa')
     if (!slot[1]) k.contact(carton, 0.85, 0.89, [0, 0.002, 0])
   }
+  return doors
 }

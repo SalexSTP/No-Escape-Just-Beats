@@ -1,6 +1,6 @@
 # Game design
 
-No Escape, Just Beats is planned as a desktop first-person puzzle and stealth comedy. A fictional music producer, Mr. X, patrols a modern two-story house at night. Warm, readable rooms with occasional purple and blue accents should support comic timing and visual clues. Interface colors are black, white and yellow.
+No Escape, Just Beats is planned as a desktop first-person puzzle and stealth comedy. A fictional music producer, Mr. X, patrols a two-story suburban house at night. Warm, readable rooms with occasional purple and blue accents should support comic timing and visual clues. Interface colors are black, white and yellow.
 
 ## Planned progression
 
@@ -8,7 +8,7 @@ No Escape, Just Beats is planned as a desktop first-person puzzle and stealth co
 2. Explore the house during a grace period, investigate clues and avoid Mr. X during the hunt. Collect four key fragments and uncover the final access code.
 3. Escape through the front door. Future systems include musical distractions, achievements, cinematics and multiple endings.
 
-## Current scope · Phase 06.4
+## Current scope · Phase 07.1.1d
 
 Mr. X maintains the music bench, radio, records, posters and music box. Their clean finishes contrast with scratched utility enamel, worn toys, faded fabric and moisture around the plumbing. Wear stays off clues, displays and the removable fuses. Carton wear follows the folds and edges while preserving each puzzle color.
 
@@ -31,9 +31,13 @@ Tab opens the physical inventory. Selecting a slot equips or stows one item and 
 
 The FM dial accepts circular drags. Its integer scale runs from 875 to 1080 in tenths of a MHz. Exact reception for 1.5 seconds produces a stable signal. Tuning and paper assembly are independent, and both are required at the exit.
 
+The storage wardrobe opens on two hinged leaves. LeafCollider moves a Rapier box with each one, and both wait at the first body in their swing. A run saved inside that swing resumes with the wardrobe shut and opens it once the space is clear.
+
 The toy cabinet has a fixed floor and a hinged door. The door samples its swing against the player capsule and waits for clearance. Its Rapier collider follows the leaf. The key stays on the floor and becomes selectable only at full opening. The blank UV paper retains its original inventory ID for save compatibility and now starts on the lower electrical bench shelf.
 
 ## Rendering and collisions
+
+Shaders depend on the number of visible lights. Add a light only to an existing set, or add its new combination to the stages in PrepareResidence. A test walks every floor and rejects unprepared sets.
 
 BasementEnvironment composes the station builders with BuildKit. Seeded canvas maps supply color and bump variation for concrete, steel, wood and fibers. Printed artwork, signs and the patterned rug are drawn locally. Standard materials share maps and the existing studio environment provides reflections. Warm ceiling and task lighting, a cool high window and hemisphere fill keep the corners readable. A single spotlight uses a cached PCF shadow map at 512, 1024 or 2048 pixels according to the graphics preset. Moving parts invalidate the shadow map. The UV spot adds a localized glow without another shadow map. Contact shading is decorative and ignores rays.
 
@@ -41,7 +45,7 @@ Static siblings with identical geometry and materials are instanced where possib
 
 ## How to explain the controller
 
-1. **Capture and context.** The menu fades through LOADING to READY. Click to Begin asks the browser for pointer lock on the canvas. Only a successful pointerlockchange enters BASEMENT. Inventory, device views and pause clear held keys, stop movement and release the pointer. P pauses and releases pointer lock. Escape is a secondary pause or release mechanism and may also exit browser fullscreen. Blur, a hidden tab, a fullscreen change or an unexpected unlock pause active play. Close and Resume use a fresh gesture. A rejected request leaves an actionable pause screen. PUZZLE keeps the chapter active. ESCAPED holds the temporary completion screen.
+1. **Capture and context.** The menu fades through LOADING to READY. Click to Begin asks the browser for pointer lock on the canvas. Only a successful pointerlockchange enters BASEMENT or HOUSE. Inventory, device views and pause clear held keys, stop movement and release the pointer. P pauses and releases pointer lock. Escape is a secondary pause or release mechanism and may also exit browser fullscreen. Blur, a hidden tab, a fullscreen change or an unexpected unlock pause active play. Close and Resume use a fresh gesture. A rejected request leaves an actionable pause screen. PUZZLE keeps the chapter active. Crossing the steel threshold changes the chapter state in place and preserves pointer lock.
 2. **Look.** PlayerInput forwards physical key codes and relative mouse movement. PlayerController converts mouse pixels to yaw and pitch using sensitivity, applies inversion and clamps pitch to ±85°. Each mouse event already represents a displacement, so it needs no frame-time multiplier. YXZ rotation keeps roll at zero. Only the focused, locked canvas in active play accepts mouse input. Invalid numbers and samples older than the current lock are discarded. Each valid event updates the view immediately, without a speed cap.
 3. **Move.** GameLoop accumulates bounded frame time and calls the active session at 60 Hz. Each frame runs at most six fixed steps. Pause and scene changes clear the accumulator. Hold C to crouch or Shift to sprint. Normalize the WASD vector before rotating it by yaw. Velocity approaches the target at 28 m/s². Standing, sprinting and crouching target 2.5, 4.2 and 1.2 m/s respectively. Gravity acts along negative Y. Grounded sprint movement consumes 100 stamina in eight seconds. After one second without sprinting, full regeneration takes six seconds. Exhaustion blocks sprinting until 20 points return. Only active movement simulation advances stamina. Schema 9 stores value, delay and exhaustion. Older runs start with a full bar.
 4. **Collide.** PlayerPhysics asks Rapier's kinematic character controller for a safe displacement before moving a standalone capsule. Collision groups separate player and scenery. Slide, a 0.21 m automatic step, 0.23 m ground snap and 45° slope limits support stairs and walls. The capsule radius is 0.20 m. Its total height changes from 1.25 to 0.80 m by shifting its center above the same foot position. Rapier takes half the cylindrical length, so `height / 2 - radius` gives 0.425 m standing and 0.20 m crouching. Both rounded caps count toward total height. On flat static ground, the controller waits for a stable contact and zero horizontal velocity before skipping idle corrections. A standing shape query excludes the player and prevents standing without overhead clearance.
@@ -73,4 +77,18 @@ Schema 9 stores stamina, the run identity, character, player pose, inventory IDs
 
 The clock snapshot contains started, elapsed, remaining and floodRemaining in seconds. A null floodRemaining means no inflow. Schema 9 stores water height, drain milliseconds and both valve hit counts. Previously suspended milliseconds in older saves are retained only to validate the saved balance. Two hits on each valve permanently consume recovery. Older flooded saves keep their remaining time and start with zero hits. For older saves with solved radio or keypad attempts, migration restores the fuses to their generated solution so powered progress remains usable. The puzzle flag and attempt count must agree. Continue loads the same deadlines, water level, lighting, door pose and puzzle layout. No wall-clock time is deducted offline. The active slot updates on changes, pause, suspension, every five active seconds and every second during flooding. Schema 4 and 5 runs keep their progress and start with 180 seconds and a concurrent 30-second flood if already alarmed. Schema 6 migration caps remaining time at 180 seconds and preserves elapsed time and flood time. The optional legacyBudget field records elapsed plus capped remaining seconds for subsequent clock validation. Migration removes obsolete battery ownership, equipment and installation flags. Fuse completion determines mains power. Earlier versions require a new run.
 
-Both failures and successful exits remove the active run. A successful crossing stores the versioned nejb.chapter1.escaped handoff with the run ID, character, completed puzzle state, door, inventory, elapsed and remaining seconds, flood status and grace. Grace equals remaining basement seconds plus 60. Later failures leave the last handoff intact. A future house loader can read this record independently of Continue Run.
+Failure removes the active run. A successful crossing stores the versioned nejb.chapter1.escaped handoff with the run ID, character, completed puzzle state, door, inventory, elapsed and remaining seconds, flood status and grace. Grace equals remaining basement seconds plus 60. Later failures leave the last handoff intact. The same crossing writes an active schema 9 house checkpoint. Continue Run restores the character, floor, position, camera angles, crouch, stamina, door angles and swing targets. The completed puzzle state and escape times remain frozen. The two mandatory items have already been installed.
+
+## House exploration
+
+The basement floor is world Y = 0. The ground floor center is (−4.2, 3, 2.72), with the upper floor at Y = 5.85. One Three.js scene and one Rapier world hold all three levels. A concrete passage beyond the original steel leaf leads east to an enclosed switchback stair. Its return flight ends on a level landing at the wooden utility door. The door swings into the room and opens with E from either side. Both directions use the same colliders, including when retracing the route after escape.
+
+The first outward crossing freezes the clocks, records grace and awards eligible achievements. The water stays at its last depth inside the basement. Its resistance and underwater effect end at the room boundary. Basement Frequency fades on exit and plays again on return. Revisiting the room cannot restart the clocks or award a second escape. The front exit remains locked.
+
+The 16 × 13 m footprint follows the supplied ground and upper plans. The 2.8 m nominal hall runs north to south, between the living and dining rooms on the west and the kitchen and laundry on the east. Upstairs the same walls separate the main and guest bedrooms from the toy room and bathroom. Nine interior doors and a wide living-to-dining passage serve both floors.
+
+Stair A climbs east then returns west. B climbs north then returns south. Each has a level turn and inclined collision surfaces beneath visible treads. Floor spacing is 2.85 m with 2.65 m clear height. The hall-side stair openings serve the appropriate flight at each level. The H1–H6 cabinet volumes reserve future hiding locations. Framed glazing looks onto a neutral background.
+
+Schema 9 layout 3 saves world poses and door swings. Layout 2 positions are translated once from house coordinates. Earlier gallery checkpoints relocate to the utility entry or upper hall on the same floor with reset house doors. Escape results and character progress carry over.
+
+The service door adds a saved swing angle and target. Earlier checkpoints on the service ramp retain their clearance above the revised slope. A checkpoint in the old opening starts with the door open. Each residential floor uses a single oak surface with cutouts for the two stair wells on the upper floor.

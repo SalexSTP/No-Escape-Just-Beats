@@ -66,3 +66,7 @@ Keep the AlexMurphy53 credit, source, license and modification notice with redis
 ## Emergency effects
 
 OpenAI Sound generated the original keypad warning and valve foley for this game. The warning was trimmed, retimed and given a descending tail. The turn and stop use separate excerpts from one recording with short fades and level adjustments. All three are local mono 48 kHz WAV files.
+
+## Phase 07.1.1 · House
+
+The architecture follows the supplied NEJB_floor_01_ground.png and NEJB_floor_02_upper.png concept plans. Original blockout meshes reuse the project material kit and security door model. No exterior images, third-party furniture or audio were added.

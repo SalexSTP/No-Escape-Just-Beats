@@ -14,14 +14,14 @@ export function createBasement(scene, world, interactions, inspect, config) {
   electrical(north, k)
   music(north, k)
   const keyCabinet = toys(south, k)
-  storage(scene, south, k, config?.boxes, config?.placements)
+  const wardrobe = storage(scene, south, k, config?.boxes, config?.placements)
   const flood = k.group(scene)
   flood.name = 'basement.flood'
   const { key, setPower } = lights(scene, k)
   batchDetails(scene, interactions)
   scene.updateMatrixWorld(true)
   return {
-    door, liftCorner, setPower, flood, key, keyCabinet, kit: k,
+    door, liftCorner, setPower, flood, key, keyCabinet, wardrobe, kit: k,
     setShadowSize(size) {
       if (key.shadow.mapSize.x === size) return
       key.shadow.mapSize.setScalar(size)

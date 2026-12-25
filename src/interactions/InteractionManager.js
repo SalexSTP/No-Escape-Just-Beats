@@ -29,7 +29,7 @@ export class InteractionManager {
     this.camera.updateMatrixWorld()
     this.ray.setFromCamera(center, this.camera)
     // Raycast all visible geometry. Even an unregistered first hit blocks further targets.
-    for (const hit of this.ray.intersectObjects(this.scene.children, true)) {
+    for (const hit of this.ray.intersectObjects(this.scene.children.filter(root=>root.visible), true)) {
       if (!hit.object.isMesh) continue
       let target = null
       let visible = true

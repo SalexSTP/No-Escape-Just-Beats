@@ -1,4 +1,4 @@
-# Native DOM events · Phase 06.4
+# Native DOM events · Phase 07.1.1d
 
 | Location | Native events | Purpose |
 | --- | --- | --- |
@@ -20,3 +20,5 @@ The viewport publishes basement-audio with a type and optional value for flow, r
 The session binds PuzzleManager mechanism, item-collected, puzzle-solved, wrong-code and puzzle-closed events to BasementAudio. Actual movement and successful animation updates trigger footsteps and hinges. Trusted menu clicks unlock Web Audio. Pausing suspends the context, and session disposal releases voices and listeners.
 
 The viewport emits movement-noise once per grounded stride with gait, material, speed and position before sample selection or volume controls. Completed devices wait for explicit closure. Puzzle updates and audio callbacks never request pointer lock.
+
+Crossing the basement threshold keeps the existing pointer lock and input session. E toggles the steel door, wooden service door and nine interior doors through the existing interaction manager. No new document listeners are needed.

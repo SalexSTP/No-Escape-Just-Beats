@@ -149,7 +149,7 @@ export function createKit(world, interactions, inspect) {
     root.clear()
     for (const [mat,parts] of groups) mesh(root,mergeGeometries(parts),mat,[0,0,0])
   }
-  return { ...paints, batchProp, group, mesh, turned, screw, box, solid, cylinder, oval, ring, cord, plane, contact, label, collider, register }
+  return { ...paints, world, batchProp, group, mesh, turned, screw, box, solid, cylinder, oval, ring, cord, plane, contact, label, collider, register }
 }
 
 // Combine only identical static siblings. Moving parts and interaction roots stay independent.

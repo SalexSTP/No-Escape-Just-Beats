@@ -360,3 +360,76 @@ export function fray(ctx,w,h) {
     }
   }
 }
+
+// Dedicated 1024 px maps for the storage wardrobe. U follows the grain.
+export function agedTimber() {
+  const material = new T.MeshStandardMaterial({ color:0xffffff, roughness:0.86, metalness:0, vertexColors:true })
+  material.name = 'worn.wardrobe'
+  if (typeof document === 'undefined') {
+    material.color.setHex(0x7a4b2b)
+    return material
+  }
+  const size = 1024, random = seeded(66107)
+  const color = paper(size,size), relief = paper(size,size), gloss = paper(size,size)
+  color.fillStyle = '#80502e'
+  relief.fillStyle = '#b4b4b4'
+  gloss.fillStyle = '#c4c4c4'
+  for (const ctx of [color,relief,gloss]) ctx.fillRect(0,0,size,size)
+  for (let i=0;i<70;i++) wash(color,random()*size,random()*size,130+random()*260,14+random()*40,i%2 ? '#a06b40' : '#4a2a18',0.3)
+  // Growth rings bend around a few knots and leave open pores behind.
+  const knots = Array.from({length:4},() => [random()*size,random()*size,28+random()*24])
+  for (let i=0;i<760;i++) {
+    const row = random()*size, dark = random()<0.68, width = 0.5+random()*1.5
+    const path = new Path2D()
+    for (let x=0;x<=size;x+=8) {
+      let y = row+4*Math.sin(x*Math.PI/256+row/70)
+      for (const [kx,ky,r] of knots) y += Math.sign(row-ky)*r*0.75*Math.exp(-(((x-kx)/(r*2.4))**2+((row-ky)/(r*1.3))**2))
+      path.lineTo(x,y)
+    }
+    color.globalAlpha = 0.07+random()*0.3
+    color.strokeStyle = dark ? '#331a0d' : '#c58d58'
+    color.lineWidth = relief.lineWidth = width
+    color.stroke(path)
+    if (!dark) continue
+    relief.globalAlpha = 0.2+random()*0.35
+    relief.strokeStyle = '#3a3a3a'
+    relief.stroke(path)
+  }
+  for (const [x,y,r] of knots) {
+    wash(color,x,y,r*0.9,r*0.5,'#1f0f07',0.85)
+    wash(relief,x,y,r*0.8,r*0.45,'#404040',0.6)
+  }
+  for (let i=0;i<3600;i++) {
+    const x = random()*size, y = random()*size, length = 3+random()*15
+    color.globalAlpha = 0.18+random()*0.3
+    color.fillStyle = '#25120a'
+    color.fillRect(x,y,length,0.9)
+    relief.globalAlpha = 0.5
+    relief.fillStyle = '#303030'
+    relief.fillRect(x,y,length,1)
+  }
+  // Old varnish has rubbed dull in patches. Scratches expose paler, rougher wood.
+  for (let i=0;i<30;i++) wash(gloss,random()*size,random()*size,50+random()*130,30+random()*70,i%3 ? '#f2f2f2' : '#8d8d8d',0.6)
+  for (let i=0;i<26;i++) wash(color,random()*size,random()*size,30+random()*110,12+random()*34,'#b98d62',0.3)
+  for (let i=0;i<120;i++) {
+    const x = random()*size, y = random()*size, angle = random()*1.3-0.65, length = 10+random()**2*110
+    for (const [ctx,tint,alpha] of [[color,'#e2ba8a',0.22+random()*0.45],[relief,'#505050',0.7],[gloss,'#ffffff',0.7]]) {
+      ctx.globalAlpha = alpha
+      ctx.strokeStyle = tint
+      ctx.lineWidth = i%7 ? 0.8 : 1.7
+      ctx.beginPath()
+      ctx.moveTo(x,y)
+      ctx.lineTo(x+Math.cos(angle)*length,y+Math.sin(angle)*length)
+      ctx.stroke()
+    }
+  }
+  const agedMaps = [color,relief,gloss].map(ctx => {
+    const map = new T.CanvasTexture(ctx.canvas)
+    map.wrapS = map.wrapT = T.MirroredRepeatWrapping
+    map.anisotropy = 8
+    return map
+  })
+  agedMaps[0].colorSpace = T.SRGBColorSpace
+  Object.assign(material,{ map:agedMaps[0], bumpMap:agedMaps[1], bumpScale:0.9, roughnessMap:agedMaps[2], roughness:0.98 })
+  return material
+}

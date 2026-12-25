@@ -76,8 +76,7 @@ export class PuzzleWorld {
     const writing = kit.label(reversed,0.168,0.07,[0,0,-0.0012],
       glyphs[3]+' '+config.digits[3],'#ecd5a2','#231910',[0,Math.PI,0])
     writing.scale.x = -1
-    const cabinet = root('storage.cabinet')
-    this.leaves = ['leftLeaf','rightLeaf'].map(name => cabinet.getObjectByName(name))
+    this.leaves = room.wardrobe.leaves.map(leaf => leaf.hinge)
     this.winder = root('toys.musicBox').getObjectByName('winder')
     this.insertedKey = kit.group(this.winder)
     kit.cylinder(this.insertedKey, 0.008, 0.063, [0, 0, 0.045], kit.brass, [Math.PI / 2, 0, 0])
@@ -291,6 +290,18 @@ export class PuzzleWorld {
     room.key.shadow.needsUpdate = true
   }
 
+  // A run saved while a leaf waited for the player resumes with it shut, and
+  // the regular animation reopens it once the space is clear.
+  settle(position, height) {
+    if (this.motion.get(7) !== 1) return
+    const { leaves, turn } = this.session.room.wardrobe
+    const body = this.session.player.physics.probe(position, height)
+    if (!leaves.some(leaf => leaf.blocked(leaf.hinge.rotation.y,[body]))) return
+    this.motion.set(7,0)
+    turn(0)
+    this.reflection.visible = this.targets.get('storage.mirror').enabled = false
+  }
+
   pose(id, t) {
     const { root, targets, session } = this
     if (id === 5) {
@@ -301,16 +312,8 @@ export class PuzzleWorld {
     }
     if (id === 6) root('toys.musicBox').getObjectByName('lid').rotation.x = -t * 1.35
     if (id === 7) {
-      // Pocket hinges retract the leaves so the player can stand close to the lock.
-      const note = root('storage.countingNote')
-      if (t > 0 && note.parent !== root('storage.cabinet')) {
-        root('storage.cabinet').attach(note)
-        note.position.set(-0.55,1.97,0.42)
-      }
-      this.leaves.forEach((leaf, i) => {
-        leaf.rotation.y = (i ? 1 : -1) * 1.46 * t
-        leaf.scale.x = 1 - 0.93 * t
-      })
+      // Both leaves wait ajar for anyone standing in their swing.
+      if (!session.room.wardrobe.turn(t, [session.player.physics.collider])) return false
       this.reflection.visible = t === 1
       targets.get('storage.mirror').enabled = t === 1 && !session.puzzles.solved(8)
     }

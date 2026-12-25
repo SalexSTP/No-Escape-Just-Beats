@@ -1,7 +1,7 @@
 {
   "name": "no-escape-just-beats",
-  "version": "0.6.4",
-  "description": "No Escape, Just Beats - Phase 06.3.1",
+  "version": "0.7.1-1d",
+  "description": "No Escape, Just Beats - Phase 07.1.1d",
   "scripts": {
     "test": "node --test",
     "dev": "vite",

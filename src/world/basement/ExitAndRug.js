@@ -4,22 +4,8 @@ import { InteractiveDoor } from '../../interactions/InteractiveDoor.js'
 import { doorId } from './Layout.js'
 import { flat, front } from './BuildKit.js'
 
-export function securityDoor(scene, south, k, world, interactions, inspect) {
-  const { box, solid, cylinder, iron, steel, black, label, material, group, register } = k
-  for (const sign of [-1, 1]) solid(south, [0.08, 2.12, 0.245], [sign * 0.55, 1.06, -0.07], iron, 0.006)
-  solid(south, [1.18, 0.08, 0.245], [0, 2.16, -0.07], iron, 0.006)
-  // InteractiveDoor's pivot is in world space. Decorate the north face in local coordinates.
-  const pivot = group(scene, [-0.505, 0.005, 2.98])
-  pivot.name = doorId
-  const door = new InteractiveDoor(world, pivot, 1.01, 2.11, 0.085, interactions, doorId)
-  door.locked = true
-  door.open = door.target.use
-  const description = 'The door is locked.'
-  const show = () => inspect?.({ name: 'Security door', description })
-  Object.assign(door.target, {
-    name: 'Security door', description, prompt: 'Inspect locked door', puzzle: 'exit',
-    use: show, inspect: show, inspectable: true,
-  })
+function securityLeaf(pivot, south, k) {
+  const { box, cylinder, iron, steel, black, label, material, group } = k
   const leaf = group(pivot, [0.505, 0, 0.0425], [0, Math.PI, 0])
   box(leaf, [1.01, 2.11, 0.085], [0, 1.055, 0], k.worn(material('paint', 0x4d6265),'door'), 0.009)
   const { screw, turned, cord } = k
@@ -62,16 +48,43 @@ export function securityDoor(scene, south, k, world, interactions, inspect) {
   }
   cord(lock,[[0,-0.113,0.094],[0,-0.113,0.126],[0,-0.103,0.147],[0,-0.081,0.156],
     [0,0,0.156],[0,0.081,0.156],[0,0.103,0.147],[0,0.113,0.126],[0,0.113,0.094]],0.018,steel)
+  // The passage side shares the handle assembly and through-bolted rails.
+  const pull=lock.clone()
+  pull.rotation.y=Math.PI
+  pull.position.z=-0.042
+  leaf.add(pull)
+  for(const y of [0.14,0.77,1.97]){
+    const rail=group(leaf,[0,y,-0.0423],[0,Math.PI,0])
+    k.mesh(rail,channel,enamel,[-0.484,0,0])
+    for(const x of [-0.427,-0.305,0.305,0.427]) screw(rail,x,0,0.024,0.013)
+  }
   box(leaf,[0.052,0.079,0.049],[-0.502,1.01,0.066],iron,0.006)
   box(leaf, [0.74, 0.31, 0.015], [0, 1.594, 0.049], black, 0.004)
   label(leaf, 0.71, 0.097, [0, 1.682, 0.058], 'WARNING', '#ffbe28')
   label(leaf, 0.71, 0.156, [0, 1.552, 0.058], 'THREE FAILED ATTEMPTS WILL\nACTIVATE THE FLOOD SYSTEM.')
   box(leaf, [0.174, 0.046, 0.044], [-0.472, 1.01, 0.081], steel, 0.003).name = 'bolt'
-  // Short enclosed threshold beyond the real wall opening. No house is loaded.
-  solid(south, [1.18, 0.15, 0.7], [0, -0.075, -0.35], iron)
-  box(south, [1.18, 2.2, 0.1], [0, 1.1, -0.71], black)
-  for (const x of [-0.56, 0.56]) box(south, [0.08, 2.2, 0.46], [x, 1.1, -0.43], iron)
-  label(south, 0.78, 0.228, [0, 1.28, -0.65], 'EXIT   ↑', '#124838', '#ffffff')
+}
+
+export function securityDoor(scene, south, k, world, interactions, inspect) {
+  const { box, solid, cylinder, iron, steel, black, label, material, group, register } = k
+  for (const sign of [-1, 1]) solid(south, [0.08, 2.12, 0.245], [sign * 0.55, 1.06, -0.07], iron, 0.006)
+  solid(south, [1.18, 0.08, 0.245], [0, 2.16, -0.07], iron, 0.006)
+  // InteractiveDoor's pivot is in world space. Decorate the north face in local coordinates.
+  const pivot = group(scene, [-0.505, 0.005, 2.98])
+  pivot.name = doorId
+  const door = new InteractiveDoor(world, pivot, 1.01, 2.11, 0.085, interactions, doorId)
+  door.locked = true
+  door.open = door.target.use
+  const description = 'The door is locked.'
+  const show = () => inspect?.({ name: 'Security door', description })
+  Object.assign(door.target, {
+    name: 'Security door', description, prompt: 'Inspect locked door', puzzle: 'exit',
+    use: show, inspect: show, inspectable: true,
+  })
+  securityLeaf(pivot, south, k)
+  const { screw } = k
+  // Flush sill through the existing opening. The passage continues at Z = 3.2.
+  solid(south, [1.18, 0.15, 0.2], [0, -0.075, -0.1], iron)
   const pad = group(south, [-0.803, 1.18, 0.05])
   register(pad, 'exit.keypad', 'Security keypad', 'Ten digits and two function keys. This panel controls the basement lock.', 'keypad')
   box(pad, [0.285, 0.465, 0.087], [0, 0, 0], iron, 0.019)

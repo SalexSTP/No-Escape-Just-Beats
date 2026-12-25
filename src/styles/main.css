@@ -195,6 +195,9 @@ dialog [data-action=stay] { margin: 0 }
 dialog.closing { animation: leave .14s ease-in forwards }
 #fade { background: black; opacity: 0; transition: opacity .32s ease; z-index: 4 }
 #fade.black { opacity: 1 }
+/* Only a real load lasts long enough to show this. */
+#fade.black::after { content: "LOADING"; position: absolute; inset: auto 0 9vh; text-align: center; color: #f6cf2d; font: italic 800 22px "Barlow Condensed", sans-serif; letter-spacing: .16em; opacity: 0; animation: loading .3s .9s forwards }
+@keyframes loading { to { opacity: 1 } }
 #game-error, #counter {
   position: fixed;
   top: 16px;

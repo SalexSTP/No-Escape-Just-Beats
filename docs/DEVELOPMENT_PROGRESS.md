@@ -1,4 +1,4 @@
-# Development progress · 0.6.4
+# Development progress · 0.7.1-1d
 
 ## Phase 01 · Foundation
 
@@ -108,10 +108,32 @@ Recorded footsteps, flood water and FM interference replace earlier effects. Sol
 
 Integrated Sound Pack v1, including the full radio track, randomized footsteps, keypad cues and a single flood loop. The stamina bar is centered at the bottom.
 
-## Remaining work
-
-Stairs into the house, the house itself, Mr. X, AI, house audio, final assets, character animation, story inventory, house achievement conditions, cutscenes and endings remain unimplemented. See [asset notes](ASSET_CREDITS.md) for visual upgrades. The production bundle includes Rapier's compatibility build.
-
 ## Phase 06.4 · Flood recovery and electricity
 
 The fuse panel now supplies the music bench and exit lock. Two emergency valves provide one recovery per run. Schema 9 preserves their positions, water depth, drainage and suspended time. Water slows movement by depth. The sound mix uses the supplied recordings and retains Basement Frequency. Recovery unlocks Not a Plumber.
+
+## Phase 07.1 · House exploration
+
+Physical basement escape saves a playable house checkpoint. Enter House opens the furnished two-story home with two independent staircases, a gallery and three hinged room doors. Continue Run restores both floors and stair positions. The recorded grace allowance stays frozen. House audio, pursuit, puzzles and endings remain future work.
+
+## Phase 07.1.1 · House blockout
+
+Replaced the gallery layout with the two supplied plans. The house uses aligned switchback stairs, framed window openings, a utility entrance sharing the basement steel door model and six reserved wardrobe sites. Furniture is provisional. No pursuit, hiding or house puzzle logic is active.
+
+## Phase 07.1.1a · Unified residence
+
+Replaced the chapter screen and separate house session with a physical return route through the utility stair. A single player and physics world span all floors. Visibility groups and floor lighting follow the player. Layout 3 checkpoints include the frozen escape result, world position and ten moving doors.
+
+## Phase 07.1.1b · Architectural cleanup
+
+Closed the utility window and added a two-sided wooden service door on a level landing. Reworked the return walls, baseboards, frame joints and stair rails. Continuous floor surfaces share a common wood grain scale across doorways.
+
+## Phase 07.1.1c · Stairwell and wardrobe fixes
+
+Aligned the upper stairwell returns with the slab edges and moved the east kitchen window clear of the refrigerator. Both basement cabinet leaves rotate around their hinge pins at full width. The Stock Check list stays pinned to the left leaf during opening and after Continue Run.
+
+## Phase 07.1.1d · Doors, wardrobe and seamless rendering
+
+Profiling traced every freeze to one cause. Three.js builds each shader for an exact light count, so lights becoming visible recompiled the whole view. The steel door and basement stairs were two cases. Restoring power, opening the wardrobe, flooding and diving were others. PrepareResidence now queues every reachable light set in parallel and draws each once behind the loading fade. The flood lamp and fog stay in the light set at zero strength, and house lamps switch as one group per level.
+
+Rebuilt the storage wardrobe with framed and fielded panels, mitred mouldings, brass hinges and pulls, and its own aged timber maps. Its leaves have moving colliders and wait ajar for the player. The front exit is a locked hinged door with its own collider. A door blocked by a character can be reversed with E, and InteractiveDoor.step accepts any number of character colliders.
